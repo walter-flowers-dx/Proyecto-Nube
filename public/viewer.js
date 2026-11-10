@@ -126,10 +126,8 @@ function floorModel(floor) {
       }
       furnish(group,r);
     }
-    if(r.type!=='servicio' || ['Baños','Gradas'].includes(r.name)) {
-      const [x,z]=labelPoint(r);
-      markers.push({r,point:new T.Vector3(x,1.05,z)});
-    }
+    const [x,z]=labelPoint(r);
+    markers.push({r,point:new T.Vector3(x,1.05,z)});
   }
   return {group,hits,markers};
 }
@@ -226,7 +224,11 @@ export function createViewer(container,onPick) {
       if(r.id===selected) hit.material.color.lerp(new T.Color('#32835e'),.42);
       else if(r.id===hovered) hit.material.color.lerp(new T.Color('#efffe5'),.37);
     }
-    for(const m of model?.markers || []) if(m.el) m.el.classList.toggle('selected',m.r.id===selected);
+    for(const {el,r} of model?.markers || []) {
+      const active = r.id===selected;
+      el.classList.toggle('selected',active);
+      el.textContent = active ? r.name : r.short;
+    }
   };
   function draw() {
     frame=0;
@@ -239,7 +241,9 @@ export function createViewer(container,onPick) {
       screen.copy(m.point).project(camera);
       const x=(screen.x*.5+.5)*w,y=(-screen.y*.5+.5)*h;
       const major=m.r.bookable || ['Biblioteca','Museo','Dirección','Lectura','Comedor'].includes(m.r.short);
-      const shown=screen.z<1 && x>17 && x<w-23 && y>22 && y<h-21 && (w>=520 || major || m.r.id===selected) &&
+      const active=m.r.id===selected;
+      const labeled=m.r.type!=='servicio' || ['Baños','Gradas'].includes(m.r.name);
+      const shown=screen.z<1 && x>17 && x<w-23 && y>22 && y<h-21 && (active || (labeled && (w>=520 || major))) &&
         !taken.some(p=>Math.abs(p.x-x)<(w<520?39:61) && Math.abs(p.y-y)<15);
       m.el.hidden=!shown;
       if(shown) {
@@ -271,9 +275,10 @@ export function createViewer(container,onPick) {
       if(model) scene.remove(model.group);
       if(!cache.has(key)) cache.set(key,nextMode==='building'?buildingModel():floorModel(nextFloor));
       model=cache.get(key); mode=nextMode; floor=nextFloor; hovered=null;
+      canvas.title='';canvas.style.cursor='';
       scene.add(model.group);
       labels.replaceChildren(...model.markers.map(m=>{
-        const el=document.createElement('span');el.className='scene-label';el.textContent=m.r.short;m.el=el;return el;
+        const el=document.createElement('span');el.className='scene-label';m.el=el;return el;
       }));
       reset();
     }
@@ -296,9 +301,9 @@ export function createViewer(container,onPick) {
   });
   canvas.addEventListener('pointermove',e=>{
     const r=!e.buttons && roomAt(e), id=r?.id;
-    if(hovered!==id){hovered=id;canvas.style.cursor=id?'pointer':'';changeColor();request();}
+    if(hovered!==id){hovered=id;canvas.title=r?.name || '';canvas.style.cursor=id?'pointer':'';changeColor();request();}
   });
-  canvas.addEventListener('pointerleave',()=>{hovered=null;changeColor();request();});
+  canvas.addEventListener('pointerleave',()=>{hovered=null;canvas.title='';changeColor();request();});
   orbit.addEventListener('change',request);
   new ResizeObserver(resize).observe(container);
   return {set,reset,resize,zoom(factor){camera.zoom=T.MathUtils.clamp(camera.zoom*factor,orbit.minZoom,orbit.maxZoom);camera.updateProjectionMatrix();request();}, show(visible){canvas.hidden=labels.hidden=!visible;if(visible){resize();request();}}};

@@ -16,8 +16,8 @@ const o = (letter, name, shape, short) => room(letter,name,'oficina',shape,'',sh
 const c = (letter, name, shape, short, code = '') => room(letter,name,'comun',shape,code,short);
 const s = (letter, name, shape) => room(letter,name,'servicio',shape);
 const common = (lift, stair) => [
-  s('A','Ducto técnico',[21.1,11,2.9,1]),
-  { ...s(lift,'Ascensores',[22.4,12,1.6,3.4]), extra: [rect(18.7,17.4,1.45,2.05)] },
+  s('A','Shaft',[21.1,11,2.9,1]),
+  { ...s(lift,'Ascensor',[22.4,12,1.6,3.4]), extra: [rect(18.7,17.4,1.45,2.05)] },
   s(stair,'Gradas',[20.15,17.4,2.2,3.35]),
 ];
 const triangle = [[12.5,12],[18.7,12],[18.7,17.4]];
@@ -32,9 +32,9 @@ const low = [
       a('B',1,[15.1,6,8.9,6]), a('C',2,[15.1,0,8.9,6]),
       o('D','Oficina 1',[9.5,0,3.35,3.25]), a('E',3,[0,0,9.5,5.8]),
       a('F',4,[[0,5.8],[9.5,5.8],[9.5,8.9],[6.5,8.9],[6.5,12],[0,12]]),
-      c('G','Museo computacional',[[9.15,12],[18.7,12],[18.7,17.4]],'Museo'),
-      s('A','Ducto técnico',[[18.7,12],[21.1,12],[18.7,13.5]]),
-      {...s('H','Ascensores',[22.4,12,1.6,3.4]),extra:[rect(18.7,17.4,1.45,2.05)]},
+      c('G','Museo Computacional',[[9.15,12],[18.7,12],[18.7,17.4]],'Museo'),
+      s('A','Shaft',[[18.7,12],[21.1,12],[18.7,13.5]]),
+      {...s('H','Ascensor',[22.4,12,1.6,3.4]),extra:[rect(18.7,17.4,1.45,2.05)]},
       {...s('I','Gradas',[20.15,17.4,2.2,3.35]),extra:[rect(12.85,0,2.25,3.25),rect(6.5,12,2.65,3.2)]},
     ],
   },
@@ -51,10 +51,10 @@ const low = [
   {
     id:'P1', name:'Piso 1', subtitle:'Aulas y centro de estudiantes', outline:main, hole:voidArea,
     rooms:[
-      o('B','Oficina del Centro de Estudiantes 2',[21.1,7.1,2.9,3.9],'Estud. 2'),
+      o('B','Of. Centro de Estudiantes 2',[21.1,7.1,2.9,3.9],'Estud. 2'),
       s('C','Baños',[19,0,5,4.8]), a('D',1,[7.55,0,11.45,5.45]), a('E',2,[0,0,7.55,5.45]),
       a('F',3,[[0,5.45],[6.35,5.45],[6.35,7.75],[7.75,7.75],[7.75,12],[0,12]]),
-      o('G','Oficina',[7.75,7.1,6.35,4.9]), o('H','Oficina del Centro de Estudiantes 1',triangle,'Estud. 1'),
+      o('G','Oficina',[7.75,7.1,6.35,4.9]), o('H','Of. Centro de Estudiantes 1',triangle,'Estud. 1'),
       ...common('I','J'),
     ],
   },
@@ -62,11 +62,11 @@ const low = [
     id:'P2', name:'Piso 2', subtitle:'Investigación y servicios académicos', outline:main, hole:voidArea,
     rooms:[
       o('B','Sala Data Center',[21.1,5.5,2.9,5.5],'Data Center'),
-      o('C','Instituto de Investigaciones en Informática',[[15,0],[24,0],[24,5.5],[18.55,5.5],[18.55,2.75],[15,2.75]],'Investigación'),
+      o('C','Instituto de Investigación de Informática',[[15,0],[24,0],[24,5.5],[18.55,5.5],[18.55,2.75],[15,2.75]],'Investigación'),
       o('D','Kardex Académico',[[7.1,0],[15,0],[15,2.75],[18.55,2.75],[18.55,5.5],[7.1,5.5]],'Kardex'),
-      o('E','Sala de Docentes / Cubículos de Investigadores',[0,0,7.1,12],'Docentes'),
+      o('E','Sala Docentes Cubículos-Investigadores',[0,0,7.1,12],'Docentes'),
       c('F','Sala Audiovisual',[7.1,7.1,7,4.9],'Audiovisual','AV'),
-      o('G','Sala de Proyectos de Investigación',triangle,'Proyectos'),
+      o('G','Sala de Proyectos Investigación',triangle,'Proyectos'),
       ...common('H','I'),
     ],
   },
@@ -75,7 +75,7 @@ const upper = [
   {
     id:'P3', name:'Piso 3', subtitle:'Laboratorios y sala de lectura',
     rooms:[
-      o('B','Oficina 2 / Sala de Mantenimiento',[21.1,7.1,2.9,3.9],'Mantenim.'),
+      o('B','Of. 2 Sala de Mantenimiento',[21.1,7.1,2.9,3.9],'Mantenim.'),
       s('C','Baños',[19,0,5,4.7]),
       l('D',1,[14.2,0,4.8,5.05]), l('E',2,[6.15,0,8.05,5.05]),
       l('F',3,[0,0,6.15,12]), l('G',4,[6.15,7.1,7.95,4.9]),
@@ -99,7 +99,7 @@ const upper = [
     id:'P5', name:'Piso 5', subtitle:'Aulas y dirección de carrera',
     rooms:[
       s('B','Depósito 1',[21.1,7.1,2.9,3.9]), s('C','Baños',[19.5,0,4.5,4.8]),
-      a('D',1,[14.7,0,4.8,5.45],' / Sala de Consejo'), a('E',2,[10.45,0,4.25,5.45]),
+      a('D',1,[14.7,0,4.8,5.45],' Sala de Concejo'), a('E',2,[10.45,0,4.25,5.45]),
       a('F',3,[6.15,0,4.3,5.45]), l('G',1,[0,0,6.15,7.1]),
       a('H',4,[0,7.1,7.4,4.9]), a('I',5,[7.4,7.1,6.7,4.9]),
       c('J','Sala de Docentes',triangle,'Docentes'), o('K','Dirección de Carrera',[[24,12],[29.9,12],[29.9,19.45],[22.35,19.45],[22.35,15.4],[24,15.4]],'Dirección'),
@@ -111,16 +111,23 @@ const upper = [
     rooms:[
       s('B','Sala de Control',[21.1,8.9,2.9,2.1]), s('C','Cocina',[21.1,7.1,2.9,1.8]),
       s('D','Baños',[19.4,0,4.6,5.45]), s('E','Depósito 1',[17.65,0,1.75,5.45]),
-      s('F','Depósito 2',[15.85,0,1.8,5.45]), s('G','Sala de Control (auditorio)',[14.1,0,1.75,5.45]),
+      s('F','Depósito 2',[15.85,0,1.8,5.45]), s('G','Sala de Control',[14.1,0,1.75,5.45]),
       c('H','Auditorio',[0,0,14.1,12],'Auditorio','AUD'),
-      o('I','Asociación de Docentes',triangle,'Asociación'), c('J','Sala Comedor',[[24,12],[29.9,12],[29.9,19.45],[22.35,19.45],[22.35,15.4],[24,15.4]],'Comedor'),
+      o('I','Asociación Docentes',triangle,'Asociación'), c('J','Sala Comedor',[[24,12],[29.9,12],[29.9,19.45],[22.35,19.45],[22.35,15.4],[24,15.4]],'Comedor'),
       ...common('K','L'),
     ],
   },
 ].map(f => ({...f, outline:wing, hole:voidArea}));
 
 export const floors = [...low,...upper].map(f => ({
-  ...f, rooms: f.rooms.map(r => ({...r, floor:f.id, id:f.id+'-'+(r.code || r.letter), bookable: !!r.code})),
+  ...f,
+  rooms: f.rooms.map(r => {
+    const prefix = r.type === 'aula' || r.type === 'lab' ? f.id+' ' : '';
+    return {
+      ...r, name:prefix+r.name, short:prefix+r.short,
+      floor:f.id, id:f.id+'-'+(r.code || r.letter), bookable:!!r.code,
+    };
+  }),
 }));
 export const rooms = floors.flatMap(f => f.rooms);
 export const dayNames = ['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];

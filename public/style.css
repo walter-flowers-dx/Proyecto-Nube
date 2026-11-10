@@ -61,7 +61,7 @@ h1{margin-top:8px;font-size:clamp(36px,4.25vw,65px);letter-spacing:-.071em;line-
 #scene canvas:active{cursor:grabbing}
 .scene-labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .scene-label{position:absolute;top:0;left:0;white-space:nowrap;color:#253c32;font:700 10px var(--mono);letter-spacing:-.035em;text-shadow:0 1px 3px #fff,0 0 7px #fff;user-select:none}
-.scene-label.selected{color:white;background:#24523f;padding:5px 7px;border-radius:4px;text-shadow:none;font-size:11px;box-shadow:0 2px 5px #172c2740}
+.scene-label.selected{color:white;background:#24523f;padding:5px 7px;border-radius:4px;text-shadow:none;font-size:11px;box-shadow:0 2px 5px #172c2740;white-space:normal;max-width:170px;text-align:center}
 .floor-rail{position:absolute;left:12px;top:50%;transform:translateY(-50%);background:var(--white);border:1px solid #d7dfd1;border-radius:10px;padding:7px 5px 5px;box-shadow:0 3px 9px #3148320d;text-align:center}
 .floor-rail>span{display:block;margin:1px 0 5px;font:700 8px var(--mono);letter-spacing:.1em;color:var(--subtle)}
 #floor-buttons{display:grid;gap:2px}
