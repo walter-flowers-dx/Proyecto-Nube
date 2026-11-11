@@ -21,6 +21,16 @@ Los datos que aparecen al iniciar son ejemplos y están marcados. Editar uno lo 
 
 ## Publicación posterior
 
+### Datos en OneDrive en este PC
+
+`npm start` carga la configuración local de `.env`. En este PC, `ATLAS_DB` apunta a `C:/Users/edwin/OneDrive/nube/atlas.sqlite`: allí se guardan los horarios y su historial. El código y las dependencias permanecen en la carpeta del proyecto. OneDrive se encarga de subir los archivos mientras su aplicación esté activa.
+
+Para configurar otro PC, copia `.env.example` a `.env`, ajusta `ATLAS_DB` y ejecuta `npm start`. `.env` no se incluye en Git. Las variables del entorno tienen prioridad sobre `.env`; sin configuración se conserva `data/atlas.sqlite`.
+
+Usa esta base desde una sola instancia en un PC. Antes de abrirla en otro equipo o restaurarla, detén el servidor y espera a que OneDrive termine de sincronizar; la sincronización de archivos no coordina escrituras simultáneas de SQLite entre equipos. Los archivos auxiliares `atlas.sqlite-wal` y `atlas.sqlite-shm` pueden aparecer mientras el servidor está activo. Para trasladar una base existente, usa una copia consistente de SQLite o copia los archivos con el servicio detenido.
+
+### Servidor alojado
+
 Ejecuta el mismo servicio Node.js en un servidor con HTTPS y disco persistente. El frontend y la API se sirven en el mismo dominio; un alojamiento de solo archivos estáticos no guardará los cambios compartidos.
 
 | Variable | Uso |
