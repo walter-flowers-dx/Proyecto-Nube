@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f6f5ef">
+  <meta name="theme-color" content="#f4f4f3">
   <meta name="description" content="Mapa 3D y horarios colaborativos del edificio de Informática de la UMSA.">
   <title>Atlas Informática · UMSA</title>
   <link rel="icon" href="/mark.svg" type="image/svg+xml">
@@ -12,41 +12,24 @@
   <script type="module" src="/app.js"></script>
 </head>
 <body>
-  <header class="topbar">
-    <div class="top-inner">
-      <a class="brand" href="/" aria-label="Inicio, Atlas Informática">
-        <img src="/mark.svg" width="42" height="42" alt="">
-        <span><strong>Atlas Informática</strong><small>UMSA · La Paz</small></span>
-      </a>
-      <div class="search-wrap">
+      <div class="search-wrap" role="search">
         <label class="search"><span data-icon="search"></span><input id="search" type="search" placeholder="Buscar aula o ambiente…" aria-label="Buscar aula o ambiente" autocomplete="off" aria-controls="search-results" aria-expanded="false"><kbd aria-hidden="true">/</kbd></label>
         <div id="search-results" class="search-results" hidden></div>
       </div>
-      <button id="sources-button" class="text-button" type="button"><span data-icon="info"></span><span>Fuentes</span></button>
-    </div>
-  </header>
-  <main class="shell">
-    <section class="intro" aria-labelledby="page-title">
-      <div>
-        <div class="kicker"><span class="signal"></span> ATLAS DEL CAMPUS <span class="kicker-divider"></span> UMSA</div>
-        <h1 id="page-title">Carrera de Informática</h1>
-        <p>Explora el edificio y consulta los horarios de cada aula.</p>
-      </div>
-      <div class="address"><span class="address-pin" data-icon="pin"></span><div><strong>Monoblock Central</strong><span>Segundo patio · Av. Villazón 1995</span></div></div>
-    </section>
+  <main class="shell" data-view="building">
     <div class="workspace">
       <section class="map-card" aria-label="Mapa interactivo">
         <div class="map-toolbar">
-          <div class="map-heading"><span class="map-icon" data-icon="layers"></span><div><strong>Explorador</strong><small id="map-subtitle">8 niveles · Modelo interactivo</small></div></div>
-          <div class="modes" role="group" aria-label="Vista del mapa">
-            <button id="building-mode" type="button" data-mode="building" aria-pressed="false"><span data-icon="building"></span> Edificio</button>
-            <button id="floor-mode" type="button" data-mode="floor" aria-pressed="true"><span data-icon="layers"></span> Piso</button>
+          <div class="map-heading"><div><h1 id="page-title">Edificio de Informática</h1><small id="map-subtitle">Selecciona un piso para explorar</small></div></div>
+          <div class="view-actions">
+            <button id="building-mode" class="secondary" type="button" data-mode="building" aria-pressed="true" hidden><span data-icon="back"></span> Edificio</button>
+            <button id="rooms-button" class="secondary" type="button" aria-controls="inspector" aria-expanded="false" hidden><span data-icon="layers"></span> Ambientes</button>
           </div>
         </div>
         <div class="stage">
           <div id="scene"></div>
-          <nav class="floor-rail" aria-label="Niveles del edificio"><span>NIVEL</span><div id="floor-buttons"></div></nav>
-          <div class="stage-title" id="stage-title"></div>
+          <nav class="floor-rail" aria-label="Niveles del edificio"><span>Pisos</span><div id="floor-buttons"></div></nav>
+          <button class="stage-title" id="stage-title" type="button" title="Ver fuentes del mapa" aria-live="polite"></button>
           <div class="scene-controls" role="group" aria-label="Controles de cámara">
             <button id="zoom-in" type="button" title="Acercar" aria-label="Acercar" data-icon="plus"></button>
             <button id="zoom-out" type="button" title="Alejar" aria-label="Alejar" data-icon="minus"></button>
@@ -55,14 +38,13 @@
           <div class="map-instructions" id="map-instructions"><span data-icon="mouse"></span> Arrastra para girar <b>·</b> Desplaza para acercar</div>
           <button class="flat-button" id="flat-button" type="button" aria-pressed="false"><span data-icon="map"></span> <span>Plano 2D</span></button>
         </div>
-        <div class="legend" id="legend" aria-label="Colores por tipo de ambiente"></div>
       </section>
-      <aside class="inspector" aria-label="Información del ambiente" id="inspector">
-        <div class="side-header" id="side-header"></div>
+      <aside class="inspector" aria-label="Ambientes y horarios" id="inspector" hidden>
+        <button id="close-inspector" class="icon-button" type="button" aria-label="Cerrar ambientes y horarios" data-icon="close"></button>
+        <div class="side-header" id="side-header" aria-live="polite" tabindex="-1"></div>
         <div class="side-body" id="side-body"></div>
       </aside>
     </div>
-    <footer class="footer"><span><span class="signal"></span> Proyecto comunitario · Modelo esquemático sin escala</span><span>Universidad Mayor de San Andrés · La Paz, Bolivia</span></footer>
   </main>
   <dialog id="edit-dialog" aria-labelledby="edit-title">
     <form id="edit-form">
@@ -72,7 +54,19 @@
       </header>
       <p class="dialog-note">Los cambios se comparten con todas las personas que usan el atlas.</p>
       <div class="form-grid">
-        <label class="wide">Materia o actividad<input name="subject" required maxlength="100" placeholder="Ej. Programación I"></label>
+        <div class="wide mention-field">
+          <label for="course-mention">Mención</label>
+          <select id="course-mention" aria-describedby="mention-description"><option value="" disabled>Selecciona una mención</option></select>
+          <p id="mention-description" class="mention-description"></p>
+        </div>
+        <div class="wide course-field">
+          <label for="subject-input">Materia o actividad</label>
+          <div class="course-combobox">
+            <input id="subject-input" name="subject" required maxlength="100" placeholder="Busca por nombre o sigla…" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="course-results">
+            <div id="course-results" class="course-results" role="listbox" aria-label="Materias del plan de estudios" hidden></div>
+          </div>
+          <p class="course-help">Elige del plan para completar la sigla, o escribe otra actividad.</p>
+        </div>
         <label class="wide">Docente o responsable<input name="teacher" required maxlength="120" placeholder="Nombre y apellido"></label>
         <label>Sigla <small>(opcional)</small><input name="code" maxlength="20" placeholder="INF-111"></label>
         <label>Paralelo <small>(opcional)</small><input name="group" maxlength="20" placeholder="A"></label>

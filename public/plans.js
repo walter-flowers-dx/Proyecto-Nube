@@ -120,13 +120,11 @@ const upper = [
 ].map(f => ({...f, outline:wing, hole:voidArea}));
 
 export const floors = [...low,...upper].map(f => ({
-  ...f,
-  rooms: f.rooms.map(r => {
-    const prefix = r.type === 'aula' || r.type === 'lab' ? f.id+' ' : '';
-    return {
-      ...r, name:prefix+r.name, short:prefix+r.short,
-      floor:f.id, id:f.id+'-'+(r.code || r.letter), bookable:!!r.code,
-    };
+  ...f, rooms: f.rooms.map(r => {
+    const numbered=r.type==='aula' || r.type==='lab';
+    return {...r, name:numbered?f.id+' '+r.name:r.name,
+      short:numbered?f.id+' '+(r.type==='lab'?r.name:r.short):r.short,
+      floor:f.id, id:f.id+'-'+(r.code || r.letter), bookable: !!r.code};
   }),
 }));
 export const rooms = floors.flatMap(f => f.rooms);

@@ -1,4 +1,5 @@
 import { categories, floors, rooms, dayNames } from './plans.js';
+import {setupSubjectPicker} from './subject-picker.js';
 
 const $ = id => document.getElementById(id);
 const icons = {
@@ -12,6 +13,10 @@ const icons = {
   mouse:'<rect x="7" y="3" width="10" height="18" rx="5"/><path d="M12 7v3"/>',
   map:'<path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Zm6-3v15m6-12v15"/>',
   close:'<path d="m6 6 12 12M18 6 6 18"/>',
+  chevron:'<path d="m9 5 7 7-7 7"/>',
+  back:'<path d="m10 5-7 7 7 7M3 12h18"/>',
+  check:'<path d="m5 12 4 4L19 6"/>',
+  calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 11h18m-13 5h2m4 0h2"/>',
   school:'<path d="m2 10 10-5 10 5-10 5-10-5Zm4 2v5c3 3 9 3 12 0v-5m4-2v5"/>',
   monitor:'<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M12 17v4m-4 0h8"/>',
   people:'<circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 4v2"/>',
@@ -27,10 +32,10 @@ const roomById = new Map(rooms.map(r=>[r.id,r]));
 const floorById = new Map(floors.map(f=>[f.id,f]));
 const daysShort = ['Lu','Ma','Mi','Ju','Vi','Sá','Do'];
 const editDialog=$('edit-dialog'), form=$('edit-form'), search=$('search');
-let floor=floorById.get('P4'), room=roomById.get('P4-A1'), day=1, mode='floor', flat=false, viewer, viewerFailed=false;
-let schedules=[], loadState='loading', serial=0, editRoom, editEntry, saving=false, toastTimer, lastFocus;
+const subjectPicker=setupSubjectPicker(form);
+let floor=floorById.get('PB'), room=null, day=1, mode='building', flat=false, viewer, viewerFailed=false;
+let schedules=[], loadState='loading', serial=0, editRoom, editEntry, saving=false, toastTimer, lastFocus, panelOpen=false;
 const dot = (type) => '<span class="dot" style="--tone:'+categories[type].color+'"></span>';
-$('legend').innerHTML='<span class="legend-title">LEYENDA</span>'+Object.entries(categories).map(([type,c])=>'<span class="legend-item">'+dot(type)+esc(c.name)+'</span>').join('');
 form.elements.day.innerHTML=dayNames.map((name,i)=>'<option value="'+(i+1)+'">'+name+'</option>').join('');
 
 async function api(url,options) {
@@ -55,47 +60,51 @@ async function loadSchedule() {
 
 function scheduleMarkup() {
   const items=schedules.filter(e=>e.day===day);
-  const itemsMarkup=items.map(e=>'<button type="button" class="entry" data-entry="'+esc(e.id)+'" title="Editar horario">'+
-    '<span class="entry-time">'+esc(e.start)+'<small>– '+esc(e.end)+'</small></span>'+
-    '<span class="entry-copy"><strong>'+esc(e.subject)+(e.demo?' <em>Ejemplo</em>':'')+'</strong><small>'+
-      [e.code,e.group?'Par. '+e.group:'',e.teacher].filter(Boolean).map(esc).join(' · ')+'</small></span>'+icon('edit')+'</button>').join('');
+  const itemsMarkup=items.map(e=>'<button type="button" class="entry" data-entry="'+esc(e.id)+'" title="Editar horario" aria-label="'+esc('Editar '+e.subject+', '+dayNames[day-1]+' de '+e.start+' a '+e.end)+'">'+
+    '<span class="entry-time"><span>'+esc(e.start)+'</span><small>'+esc(e.end)+'</small></span>'+
+    '<span class="entry-copy"><strong>'+esc(e.subject)+'</strong>'+
+      '<span class="entry-tags">'+[e.code,e.group?'Paralelo '+e.group:''].filter(Boolean).map(value=>'<span>'+esc(value)+'</span>').join('')+(e.demo?'<em>Ejemplo</em>':'')+'</span>'+
+      '<span class="entry-teacher">'+icon('people')+'<span>'+esc(e.teacher)+'</span></span></span>'+icon('edit')+'</button>').join('');
   const tabs=dayNames.map((name,i)=>'<button class="day-tab" data-day="'+(i+1)+'" title="'+name+'" aria-label="'+name+'" aria-pressed="'+(day===i+1)+'" data-has="'+schedules.some(e=>e.day===i+1)+'" type="button">'+daysShort[i]+'</button>').join('');
   const count=items.length, onlyExamples=count>0 && items.every(e=>e.demo);
   const note=schedules.some(e=>e.demo)?'<p class="schedule-note">'+icon('info')+'<span>Horarios de ejemplo. Reemplázalos con datos confirmados.</span></p>':'';
-  let content=itemsMarkup || '<div class="empty"><strong>Sin horarios registrados</strong>Agrega un bloque para este día.</div>';
+  let content=itemsMarkup || '<div class="schedule-empty">'+icon('calendar')+'<div><strong>Sin horarios para '+dayNames[day-1]+'</strong><p>Agrega el primer bloque de este día.</p></div></div>';
   if(loadState==='loading') content='<div class="empty">Cargando horarios…</div>';
   if(loadState==='error') content='<div class="empty"><strong>No se pudieron cargar los horarios.</strong><button type="button" class="secondary" id="retry">Reintentar</button></div>';
-  return '<div class="section-head"><h3>Horario semanal</h3><small>'+ (loadState==='ready'?count+' '+(onlyExamples?'ejemplo':'bloque')+(count===1?'':'s'):'')+'</small></div>'+
+  return '<div class="section-head"><h3>Horario semanal</h3>'+icon('calendar')+'</div>'+
     '<div class="day-tabs" role="group" aria-label="Día de la semana">'+tabs+'</div>'+note+
+    '<div class="schedule-day-heading"><strong>'+dayNames[day-1]+'</strong><span>'+ (loadState==='ready'?count+' '+(onlyExamples?'ejemplo':'bloque')+(count===1?'':'s'):loadState==='loading'?'Cargando…':'Sin conexión')+'</span></div>'+
     '<div class="entries" role="region" aria-label="'+dayNames[day-1]+'">'+content+'</div>'+
     '<button id="add-entry" class="primary add-button" type="button"'+(loadState==='loading'?' disabled':'')+'>'+icon('plus')+' Agregar horario</button>';
 }
 function roomList(wasOpen) {
-  return '<details class="room-list"'+(wasOpen?' open':'')+'><summary>Ambientes '+(floor.id==='PB'?'de planta baja':'del '+floor.name.toLowerCase())+' ('+floor.rooms.length+')</summary>'+
+  return '<details class="room-list"'+(wasOpen?' open':'')+'><summary><span>'+icon('chevron')+(room?'Cambiar ambiente':'Ambientes del piso')+'</span><small>'+floor.rooms.length+'</small></summary>'+
     '<div class="room-options">'+[...floor.rooms].sort((a,b)=>Number(b.bookable)-Number(a.bookable)||a.name.localeCompare(b.name,'es',{numeric:true})).map(r=>
       '<button type="button" class="room-option" data-room="'+r.id+'" aria-current="'+(r.id===room?.id)+'">'+dot(r.type)+
-      esc(r.name)+'<small>'+esc(r.code?r.id:r.letter)+'</small></button>').join('')+'</div></details>';
+      '<span class="room-option-name">'+esc(r.name)+'</span>'+(r.id===room?.id?'<span class="room-selected-mark" aria-label="Seleccionado">'+icon('check')+'</span>':'')+'</button>').join('')+'</div></details>';
 }
 function renderBody() {
   const host=$('side-body'), focused=host.contains(document.activeElement)?document.activeElement:null;
+  if(mode==='building') {
+    host.replaceChildren();
+    return;
+  }
   const open=host.querySelector('details')?.open ?? !room;
-  const text=mode==='building'?'<div class="empty"><strong>Explora el edificio</strong>Elige un nivel para abrir su plano y consultar aulas.</div>':
-    room?.bookable?scheduleMarkup():room?'<div class="empty"><strong>Ambiente sin horario de clases</strong>Consulta otros espacios de este piso en la lista.</div>':'';
+  const text=room?.bookable?scheduleMarkup():room?'<div class="empty"><strong>Ambiente sin horario de clases</strong>Consulta otros espacios de este piso en la lista.</div>':'';
   host.innerHTML=text+roomList(open);
   if(focused?.dataset.day) host.querySelector('[data-day="'+focused.dataset.day+'"]')?.focus({preventScroll:true});
 }
 function renderHeader() {
   const host=$('side-header');
   if(mode==='building' || !room) {
-    const title=mode==='building'?'Vista exterior':floor.name;
-    host.innerHTML='<div class="room-meta"><span class="room-kind"><i class="signal"></i> INFORMÁTICA · UMSA</span></div>'+
-      '<div class="room-name" style="--tone:#82bd9f;--room-ink:#255643"><span>'+icon(mode==='building'?'building':'layers')+'</span><h2>'+title+'</h2></div>'+
-      '<p class="room-location">'+(mode==='building'?'Maqueta del acceso desde el segundo patio.':esc(floor.subtitle))+'</p>';
+    const title=mode==='building'?'¿A qué piso vamos?':floor.name;
+    host.innerHTML='<div class="directory-heading"><h2>'+title+'</h2><span class="count-badge">'+(mode==='building'?floors.length:floor.rooms.length)+'</span></div>'+
+      '<p class="room-location">'+(mode==='building'?'Explora los niveles de Informática.':esc(floor.subtitle))+'</p>';
     return;
   }
   const cat=categories[room.type];
   host.innerHTML='<div class="room-meta"><span class="room-kind">'+dot(room.type)+esc(cat.singular)+'</span><span class="room-code">'+esc(room.id)+'</span></div>'+
-    '<div class="room-name" style="--tone:'+cat.color+';--room-ink:'+cat.ink+'"><span>'+icon(cat.icon)+'</span><h2>'+esc(room.name)+'</h2></div>'+
+    '<div class="room-name"><h2>'+esc(room.name)+'</h2></div>'+
     '<p class="room-location">'+esc(floor.name)+' · Zona '+esc(room.letter)+' del plano</p>';
 }
 
@@ -118,10 +127,17 @@ function renderFlat() {
 
 $('floor-buttons').innerHTML=[...floors].reverse().map(f=>'<button class="floor-btn" type="button" data-floor="'+f.id+'" aria-label="'+f.name+'" title="'+f.name+'">'+f.id.replace(/^P(\d)$/,'$1')+'</button>').join('');
 function renderMap() {
+  document.querySelector('.shell').dataset.view=mode;
+  document.querySelector('.shell').dataset.panel=String(panelOpen);
+  $('page-title').textContent=mode==='building'?'Edificio de Informática':floor.name;
+  $('inspector').hidden=mode==='building'||!panelOpen;
+  $('rooms-button').hidden=mode==='building';
+  $('rooms-button').setAttribute('aria-expanded',String(panelOpen));
+  $('building-mode').hidden=mode==='building'||viewerFailed;
   for(const btn of document.querySelectorAll('[data-floor]')) btn.setAttribute('aria-current',String(mode==='floor' && btn.dataset.floor===floor.id));
   for(const btn of document.querySelectorAll('[data-mode]')) btn.setAttribute('aria-pressed',String(btn.dataset.mode===mode));
-  $('map-subtitle').textContent=mode==='building'?'8 niveles · Fachada del segundo patio':floor.name+' · '+floor.subtitle;
-  $('stage-title').innerHTML='<span class="signal"></span>'+esc(mode==='building'?'Vista exterior':floor.name+' · '+floor.rooms.length+' ambientes');
+  $('map-subtitle').textContent=mode==='building'?'Elige un piso en el modelo o en la barra lateral':floor.subtitle;
+  $('stage-title').textContent=mode==='building'?'Modelo esquemático · UMSA':room?room.name:'Toca un ambiente para ver su horario';
   $('flat-button').hidden=mode==='building'||viewerFailed;
   $('building-mode').disabled=viewerFailed;
   $('flat-button').setAttribute('aria-pressed',String(flat));
@@ -134,25 +150,37 @@ function renderMap() {
   if(!flat) viewer?.set(mode,floor,room?.id);
   renderFlat();
 }
-function showFloor(nextFloor,nextRoom,scroll=false) {
+function showFloor(nextFloor,nextRoom) {
+  const moveFocus=$('inspector').contains(document.activeElement);
   const stay=mode==='floor' && floor===nextFloor && room?.id===nextRoom?.id;
   floor=nextFloor;room=nextRoom;mode='floor';
   if(!stay) { schedules=[];loadState='loading'; }
   renderMap();renderHeader();renderBody();
+  if(moveFocus) (panelOpen?$('side-header'):$('floor-buttons').querySelector('[data-floor="'+floor.id+'"]')).focus({preventScroll:true});
   if(!stay || loadState==='error') loadSchedule();
-  if(scroll && matchMedia('(max-width:770px)').matches) $('inspector').scrollIntoView({block:'start'});
 }
-function pick(r,scroll=true) { showFloor(floorById.get(r.floor),r,scroll); }
+function pick(r) { panelOpen=true;showFloor(floorById.get(r.floor),r); }
 function selectFloor(id) {
   const f=floorById.get(id);
-  showFloor(f, f===floor && room ? room : f.rooms.find(r=>r.bookable));
+  panelOpen=false;
+  showFloor(f,null);
 }
 $('floor-buttons').addEventListener('click',e=>{if(e.target.dataset.floor) selectFloor(e.target.dataset.floor);});
-$('building-mode').addEventListener('click',()=>{
-  if(mode==='building') return;
-  mode='building';flat=false;serial++;renderMap();renderHeader();renderBody();
+function showBuilding() {
+  if(mode==='building' || viewerFailed) return;
+  const moveFocus=$('inspector').contains(document.activeElement) || document.activeElement===$('building-mode');
+  mode='building';flat=false;panelOpen=false;serial++;renderMap();renderHeader();renderBody();
+  if(moveFocus) $('floor-buttons').querySelector('[data-floor="'+floor.id+'"]').focus({preventScroll:true});
+}
+$('building-mode').addEventListener('click',showBuilding);
+function closeInspector() {
+  panelOpen=false;renderMap();$('rooms-button').focus({preventScroll:true});
+}
+$('rooms-button').addEventListener('click',()=>{
+  if(panelOpen){closeInspector();return;}
+  panelOpen=true;renderMap();renderHeader();renderBody();$('side-header').focus({preventScroll:true});
 });
-$('floor-mode').addEventListener('click',()=>{if(mode!=='floor') selectFloor(floor.id);});
+$('close-inspector').addEventListener('click',closeInspector);
 $('flat-button').addEventListener('click',()=>{flat=!flat;renderMap();});
 $('zoom-in').addEventListener('click',()=>viewer?.zoom(1.2));
 $('zoom-out').addEventListener('click',()=>viewer?.zoom(1/1.2));
@@ -169,6 +197,7 @@ $('scene').addEventListener('keydown',e=>{
 $('side-body').addEventListener('click',e=>{
   const btn=e.target.closest('button');
   if(!btn) return;
+  if(btn.dataset.floor) {selectFloor(btn.dataset.floor);return;}
   if(btn.dataset.day) {day=Number(btn.dataset.day);renderBody();}
   else if(btn.dataset.room) {
     pick(roomById.get(btn.dataset.room),false);
@@ -177,6 +206,10 @@ $('side-body').addEventListener('click',e=>{
   else if(btn.id==='add-entry') openEdit(null);
   else if(btn.id==='retry') loadSchedule();
 });
+$('floor-buttons').addEventListener('pointerover',e=>{viewer?.highlightFloor(e.target.closest('[data-floor]')?.dataset.floor);});
+$('floor-buttons').addEventListener('pointerleave',()=>viewer?.highlightFloor(null));
+$('floor-buttons').addEventListener('focusin',e=>{viewer?.highlightFloor(e.target.closest('[data-floor]')?.dataset.floor);});
+$('floor-buttons').addEventListener('focusout',()=>viewer?.highlightFloor(null));
 
 const results=$('search-results');
 const searchIndex=rooms.map(r=>[r,normalize(r.name+' '+r.id+' '+r.id.replace('-','')+' '+floorById.get(r.floor).name)]);
@@ -198,7 +231,9 @@ results.addEventListener('click',e=>{const id=e.target.closest('[data-room]')?.d
 document.addEventListener('click',e=>{if(!e.target.closest('.search-wrap')) closeSearch();});
 document.addEventListener('focusin',e=>{if(!e.target.closest('.search-wrap')) closeSearch();});
 document.addEventListener('keydown',e=>{
+  document.documentElement.dataset.keyboard='true';
   const focus=e.target;
+  if(e.key==='Escape' && panelOpen && !document.querySelector('dialog[open]') && results.hidden){closeInspector();return;}
   if(e.key==='/' && !focus.matches('input,textarea,select,[contenteditable]') && !document.querySelector('dialog[open]')){
     e.preventDefault();search.focus();
   }
@@ -214,6 +249,7 @@ document.addEventListener('keydown',e=>{
     e.preventDefault();chooseSearch(options[0].dataset.room);
   }
 });
+document.addEventListener('pointerdown',()=>{document.documentElement.dataset.keyboard='false';},{capture:true});
 
 function openEdit(entry){
   editRoom=room;editEntry=entry;lastFocus=document.activeElement;
@@ -223,14 +259,16 @@ function openEdit(entry){
   $('edit-room').textContent=room.id+' · '+room.name;
   form.elements.day.value=entry?.day || day;
   for(const key of ['subject','teacher','code','group','start','end']) form.elements[key].value=entry?.[key] || '';
-  editDialog.showModal();form.elements.subject.focus();
+  subjectPicker.reset(entry);
+  editDialog.showModal();(form.elements.subject.disabled?$('course-mention'):form.elements.subject).focus();
 }
 editDialog.addEventListener('cancel',e=>{if(saving)e.preventDefault();});
 editDialog.addEventListener('close',()=>{
+  subjectPicker.close();
   if(lastFocus?.isConnected) lastFocus.focus({preventScroll:true});
   else $('add-entry')?.focus({preventScroll:true});
 });
-$('sources-button').addEventListener('click',()=>$('sources-dialog').showModal());
+$('stage-title').addEventListener('click',()=>$('sources-dialog').showModal());
 document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>{if(!saving) $(b.dataset.close).close();}));
 function toast(message){
   const el=$('toast');el.textContent=message;el.hidden=false;clearTimeout(toastTimer);
@@ -261,9 +299,10 @@ window.addEventListener('focus',()=>{if(!editDialog.open) loadSchedule();});
 renderMap();renderHeader();renderBody();loadSchedule();
 try {
   const {createViewer}=await import('./viewer.js');
-  viewer=createViewer($('scene'),pick);
+  viewer=createViewer($('scene'),pick,selectFloor);
 } catch(e) {
   console.warn('No se pudo iniciar WebGL.',e);
   flat=viewerFailed=true;
+  showFloor(floor,null);
 }
 renderMap();

@@ -11,9 +11,11 @@ npm ci
 npm start
 ```
 
-Abre [localhost:3000](http://127.0.0.1:3000). Usa los botones de nivel, el buscador o el modelo para elegir un ambiente. El plano 2D y la lista de ambientes se pueden manejar con teclado.
+Abre [localhost:3000](http://127.0.0.1:3000). El edificio 3D ocupa la pantalla: selecciona una franja de la fachada o un piso de la barra lateral para abrir su plano. El subsuelo también está en la barra. Selecciona un aula para consultar horarios; «Ambientes» abre la lista del piso. Cierra el panel con su botón o con Escape para volver al modelo. Usa «Edificio» para regresar a la fachada, o el buscador para llegar directamente a un aula. La barra de pisos, el plano 2D y la lista de ambientes se pueden manejar con teclado. Si WebGL no está disponible, se abre el plano 2D.
 
 Cada aula y laboratorio tiene un horario semanal. También se pueden agendar el auditorio y la sala audiovisual. Selecciona un día para ver sus bloques. **Agregar horario** abre el formulario de materia, docente, día y horas, con sigla y paralelo opcionales. Selecciona un bloque para editarlo o eliminarlo. Las franjas no pueden solaparse dentro del mismo ambiente.
+
+El formulario permite filtrar materias por las siete menciones y buscarlas por nombre o sigla. Seleccionar una completa materia y sigla; también se pueden escribir otras actividades. El catálogo incluye asignaturas comunes, materias por semestre, electivas específicas y programas de técnico superior, transcritos de los siete planes aportados (resolución HCU 533/2022). El catálogo no asigna aulas ni horarios. Las siglas y nombres están en `public/curriculum-a.js`, `public/curriculum-b.js` y `public/courses.js`.
 
 Los datos que aparecen al iniciar son ejemplos y están marcados. Editar uno lo convierte en un registro comunitario; reemplázalo con información confirmada. Un día sin registros solo indica que todavía no se cargaron horarios.
 
