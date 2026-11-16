@@ -1,0 +1,31 @@
+# ARCHIVO HISTÓRICO. NO importar junto con el período 2/2026.
+# Formato: aula|día L M X J V S|hora inicio|siglas/paralelos|docente
+P4-L1|L|08|INF-131 A|Lic. Marcelo Aruquipa
+P4-L1|V|08|INF-122 C|Ph.D. Bhylenia Rios
+P4-L1|L|10|INF-133 B|Lic. Marcelo Aruquipa
+P4-L1|M|10|INF-111 A|Lic. Jhonny Felipez
+P4-L1|X|10|INF-133 B|Lic. Marcelo Aruquipa
+P4-L1|J|10|INF-111 A|Lic. Jhonny Felipez
+P4-L1|V|10|AUX SEG-252/SIS-251/INF-333 A|No indicado (auxiliar)
+P4-L1|M|12|TAW-251 A|Lic. Jhonny Felipez
+P4-L1|J|12|TAW-251 A|Lic. Jhonny Felipez
+P4-L1|V|12|AUX SEG-252/SIS-251/INF-333 B|No indicado (auxiliar)
+P4-L1|L|14|DAT-264 A/INF-324 A|Ph.D. Moises Silva
+P4-L1|X|14|DAT-264 A/INF-324 A|Ph.D. Moises Silva
+P4-L1|V|14|AUX INF-131 C|No indicado (auxiliar)
+P4-L1|L|16|DAT-245 A/COM-252 A/INF-372 A/INF-335 A|Ph.D. Moises Silva
+P4-L1|X|16|DAT-245 A/COM-252 A/INF-372 A/INF-335 A|Ph.D. Moises Silva
+P4-L1|V|16|AUX INF-132 B|No indicado (auxiliar)
+P4-L1|L|18|DAT-241 A/COM-263 A/SIS-371 A|Ph.D. Moises Silva
+P4-L1|M|18|SEG-261 A/INF-332 A|Ph.D. Henry Mamani
+P4-L1|X|18|DAT-241 A/COM-263 A/SIS-371 A|Ph.D. Moises Silva
+P4-L1|J|18|SEG-261 A/INF-332 A|Ph.D. Henry Mamani
+P5-A2|L|08|TRA-136 B|Ing. Cesar Beltran
+P5-A2|X|08|TRA-136 B|Ing. Cesar Beltran
+P5-A2|L|10|TIC-135 A/COM-323 A|M.Sc. Edgar Clavijo
+P5-A2|M|10|DAT-263 A|M.Sc. Madelina Loza
+P5-A2|X|10|TIC-135 A/COM-323 A|M.Sc. Edgar Clavijo
+P5-A2|J|10|DAT-263 A|M.Sc. Madelina Loza
+P5-A2|V|12|AUX INF-241 A|No indicado (auxiliar)
+P5-A2|M|16|DAT-371 A/INF-327 A|Lic. Celia Tarquino
+P5-A2|J|16|DAT-371 A/INF-327 A|Lic. Celia Tarquino

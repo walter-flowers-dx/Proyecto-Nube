@@ -1,0 +1,328 @@
+# Formato: aula|día L M X J V S|hora inicio|siglas/paralelos|docente
+# Un bloque con varias siglas es una sola reserva de ambiente.
+# SS-A1
+SS-A1|L|08|INF-114 A|Lic. Helder Lopez
+SS-A1|M|08|TRA-256 C|Ing. Cesar Beltran
+SS-A1|X|08|INF-114 A|Lic. Helder Lopez
+SS-A1|J|08|TRA-256 C|Ing. Cesar Beltran
+SS-A1|L|10|INF-111 B|M.Sc. Jorge Teran
+SS-A1|M|10|SIS-373 A|Lic. Salomon Mendoza
+SS-A1|X|10|INF-111 B|M.Sc. Jorge Teran
+SS-A1|J|10|SIS-373 A|Lic. Salomon Mendoza
+SS-A1|V|10|AUX INF-115 A|No indicado (auxiliar)
+SS-A1|L|12|INF-114 D|Lic. Erik Mamani
+SS-A1|M|12|INF-116 H|Lic. Isaac Poma
+SS-A1|X|12|INF-114 D|Lic. Erik Mamani
+SS-A1|J|12|INF-116 H|Lic. Isaac Poma
+SS-A1|V|12|AUX INF-132 C|No indicado (auxiliar)
+SS-A1|L|14|INF-114 C|Lic. Ronnald Silva
+SS-A1|M|14|INF-126 A|Ph.D. Paola Patzi
+SS-A1|X|14|INF-114 C|Lic. Ronnald Silva
+SS-A1|J|14|INF-126 A|Ph.D. Paola Patzi
+SS-A1|V|14|AUX INF-115 C|No indicado (auxiliar)
+SS-A1|L|16|INF-114 E|Ph.D. Nelson Mamani
+SS-A1|X|16|INF-114 E|Ph.D. Nelson Mamani
+SS-A1|V|16|AUX INF-115 B|No indicado (auxiliar)
+SS-A1|L|18|SEG-381 A|Ph.D. Henry Mamani
+SS-A1|M|18|TSS-251 A|Lic. Patricio Ilaluque
+SS-A1|X|18|SEG-381 A|Ph.D. Henry Mamani
+SS-A1|J|18|TSS-251 A|Lic. Patricio Ilaluque
+SS-A1|M|20|SEG-383 A|M.Sc. Cesar Cuenca
+SS-A1|J|20|SEG-383 A|M.Sc. Cesar Cuenca
+# SS-A2
+SS-A2|M|10|INF-131 B|Lic. Victoria Hurtado
+SS-A2|V|10|AUX INF-247 B|No indicado (auxiliar)
+SS-A2|L|12|INF-111 C|Ph.D. Marisol Tellez
+SS-A2|M|12|INF-116 L|Lic. Carlos Cruz
+SS-A2|X|12|INF-253 A|M.Sc. Madelina Loza
+SS-A2|V|12|AUX INF-114 A|No indicado (auxiliar)
+SS-A2|L|14|INF-125 C|Lic. Ramiro Choque
+SS-A2|M|14|AUX INF-135 B|No indicado (auxiliar)
+SS-A2|X|14|INF-125 C|Lic. Ramiro Choque
+SS-A2|J|14|AUX INF-131 A|No indicado (auxiliar)
+SS-A2|V|14|INF-116 L|Lic. Carlos Cruz
+SS-A2|L|16|INF-131 C|Lic. Carmen Huanca
+SS-A2|M|16|INF-126 C|Lic. Miriam Cusi
+SS-A2|J|16|INF-126 C|Lic. Miriam Cusi
+SS-A2|L|18|TIC-254 A/SEG-264 A|Ing. Boris Alfaro
+SS-A2|M|18|INF-116 C|Lic. Elba Colque
+SS-A2|X|18|TIC-254 A/SEG-264 A|Ing. Boris Alfaro
+SS-A2|J|18|INF-116 C|Lic. Elba Colque
+# SS-A3
+SS-A3|M|08|INF-123 E|M.Sc. Daniela Blanco
+SS-A3|J|08|INF-123 E|M.Sc. Daniela Blanco
+SS-A3|L|10|INF-115 B|Lic. Marco Colque
+SS-A3|M|10|INF-126 D|Lic. Ramiro Choque
+SS-A3|X|10|INF-115 B|Lic. Marco Colque
+SS-A3|J|10|INF-126 D|Lic. Ramiro Choque
+SS-A3|V|10|AUX INF-114 B|No indicado (auxiliar)
+SS-A3|L|12|INF-115 A|M.Sc. Hernan Laime
+SS-A3|M|12|AUX INF-114 E|No indicado (auxiliar)
+SS-A3|X|12|INF-115 A|M.Sc. Hernan Laime
+SS-A3|V|12|AUX INF-114 C|No indicado (auxiliar)
+SS-A3|L|14|INF-116 A|Lic. Monica Pozadas
+SS-A3|M|14|AUX INF-116 G,H|No indicado (auxiliar)
+SS-A3|X|14|INF-116 A|Lic. Monica Pozadas
+SS-A3|V|14|AUX INF-126 A|No indicado (auxiliar)
+SS-A3|L|16|INF-123 B|Lic. Monica Pozadas
+SS-A3|M|16|INF-111 E|Lic. Carmen Huanca
+SS-A3|X|16|INF-123 B|Lic. Monica Pozadas
+SS-A3|J|16|INF-382 A|M.Sc. Edgar Enriquez
+SS-A3|V|16|AUX INF-126 A|No indicado (auxiliar)
+SS-A3|L|18|INF-123 C|M.Sc. Daniela Blanco
+SS-A3|X|18|INF-123 C|M.Sc. Daniela Blanco
+# SS-A4
+SS-A4|L|08|INF-111 D|Lic. Victoria Hurtado
+SS-A4|M|08|INF-384 C|M.Sc. Rosa Flores
+SS-A4|X|08|INF-121 C|Lic. Victoria Hurtado
+SS-A4|J|08|INF-384 C|M.Sc. Rosa Flores
+SS-A4|L|10|INF-115 F|Lic. Raul Borda
+SS-A4|M|10|INF-112 E|M.Sc. Edgar Clavijo
+SS-A4|X|10|INF-115 F|Lic. Raul Borda
+SS-A4|J|10|INF-112 E|M.Sc. Edgar Clavijo
+SS-A4|V|10|AUX INF-115 E|No indicado (auxiliar)
+SS-A4|S|10|SIS-263 A|M.Sc. Hermenegildo Nogales
+SS-A4|L|12|DAT-262 A/COM-311 A|Lic. Mario Miranda
+SS-A4|M|12|SIS-263 A|M.Sc. Hermenegildo Nogales
+SS-A4|X|12|DAT-262 A/COM-311 A|Lic. Mario Miranda
+SS-A4|V|12|AUX INF-135 A|No indicado (auxiliar)
+SS-A4|L|14|INF-121 B|Lic. Carmen Huanca
+SS-A4|M|14|AUX INF-114 D|No indicado (auxiliar)
+SS-A4|X|14|AUX INF-115 D|No indicado (auxiliar)
+SS-A4|V|14|AUX INF-114 A|No indicado (auxiliar)
+SS-A4|M|16|INF-123 A|M.Sc. Rene Torrez
+SS-A4|J|16|AUX INF-112 C|No indicado (auxiliar)
+SS-A4|X|18|INF-123 D|Lic. Elba Colque
+SS-A4|X|20|INF-123 A|M.Sc. Rene Torrez
+# PB-A1
+PB-A1|L|08|INF-116 B|Lic. Elba Colque
+PB-A1|X|08|INF-116 B|Lic. Elba Colque
+PB-A1|V|08|AUX INF-112 B|No indicado (auxiliar)
+PB-A1|L|10|INF-126 B|Lic. Zenon Condori
+PB-A1|M|10|INF-116 J|Lic. Carlos Cruz
+PB-A1|X|10|INF-126 B|Lic. Zenon Condori
+PB-A1|J|10|INF-116 J|Lic. Carlos Cruz
+PB-A1|V|10|AUX INF-251 A|No indicado (auxiliar)
+PB-A1|M|12|SIS-246 A/TIC-322 A|Ph.D. Jose Tapia
+PB-A1|J|12|SIS-246 A/TIC-322 A|Ph.D. Jose Tapia
+PB-A1|V|12|AUX INF-242 B|No indicado (auxiliar)
+PB-A1|L|14|INF-134 B|Lic. Marisol Paredes
+PB-A1|M|14|INF-266 C|M.Sc. Grover Rodriguez
+PB-A1|X|14|INF-134 B|Lic. Marisol Paredes
+PB-A1|J|14|INF-266 C|M.Sc. Grover Rodriguez
+PB-A1|V|14|AUX INF-116 D,F|No indicado (auxiliar)
+PB-A1|L|16|INF-112 C|Ph.D. Fatima Dolz
+PB-A1|M|16|SEG-373 A/INF-318 A|Ph.D. Rogelio Mamani
+PB-A1|X|16|INF-112 C|Ph.D. Fatima Dolz
+PB-A1|J|16|SEG-373 A/INF-318 A|Ph.D. Rogelio Mamani
+PB-A1|L|18|INF-123 D|Lic. Elba Colque
+PB-A1|L|20|INF-264 A/INF-337 A|M.Sc. Juan Cayola
+PB-A1|J|20|INF-264 A/INF-337 A|M.Sc. Juan Cayola
+# P1-A1
+P1-A1|L|08|SIS-262 B|Lic. Ruben Alcon
+P1-A1|M|08|INF-117 B|M.Sc. Edgar Clavijo
+P1-A1|J|08|INF-117 B|M.Sc. Edgar Clavijo
+P1-A1|V|08|SIS-262 B|Lic. Ruben Alcon
+P1-A1|L|10|INF-241 B|M.Sc. Patricia Trino
+P1-A1|M|10|IID-261 B/COM-371 B/INF-381 B/DAT-318 B|M.Sc. Grover Rodriguez
+P1-A1|X|10|INF-241 B|M.Sc. Patricia Trino
+P1-A1|J|10|IID-261 B/COM-371 B/INF-381 B/DAT-318 B|M.Sc. Grover Rodriguez
+P1-A1|L|12|INF-116 G|Lic. Juan Calle
+P1-A1|X|12|INF-116 G|Lic. Juan Calle
+P1-A1|V|12|AUX INF-117 A|No indicado (auxiliar)
+P1-A1|L|14|SIS-372 A/INF-318 A/TIC-323 A/TSS-261 A|Ph.D. Jose Tapia
+P1-A1|M|14|INF-116 K|M.Sc. Veronica Subieta
+P1-A1|X|14|SIS-372 A/INF-318 A/TIC-323 A/TSS-261 A|Ph.D. Jose Tapia
+P1-A1|J|14|INF-116 K|M.Sc. Veronica Subieta
+P1-A1|V|14|AUX INF-241 B|No indicado (auxiliar)
+P1-A1|L|16|DAT-135 B/INF-247 B/INF-321 B|M.Sc. Hugo Paredes
+P1-A1|M|16|INF-132 C|Ph.D. Reynaldo Zeballos
+P1-A1|X|16|DAT-135 B/INF-247 B/INF-321 B|M.Sc. Hugo Paredes
+P1-A1|J|16|INF-132 C|Ph.D. Reynaldo Zeballos
+P1-A1|X|18|TRA-374 A|M.Sc. Juan Cayola
+# P1-A2
+P1-A2|M|08|INF-112 A|Lic. Nancy Orihuela
+P1-A2|X|08|INF-131 A|Lic. Marcelo Aruquipa
+P1-A2|J|08|INF-112 A|Lic. Nancy Orihuela
+P1-A2|L|10|TRA-256 A|Ph.D. Fatima Dolz
+P1-A2|M|10|INF-112 D|Ing. Cesar Beltran
+P1-A2|X|10|TRA-256 A|Ph.D. Fatima Dolz
+P1-A2|J|10|INF-112 D|Ing. Cesar Beltran
+P1-A2|L|12|INF-253 A|M.Sc. Madelina Loza
+P1-A2|M|12|INF-112 B|M.Sc. Ramiro Flores
+P1-A2|X|12|INF-116 E|M.Sc. Rene Torrez
+P1-A2|J|12|AUX INF-116 J|No indicado (auxiliar)
+P1-A2|V|12|INF-112 B|M.Sc. Ramiro Flores
+P1-A2|L|14|INF-135 C/TIC-246 C|Lic. Nancy Orihuela
+P1-A2|M|14|INF-116 D|MGr. Iver Winkelmann
+P1-A2|X|14|INF-135 C/TIC-246 C|Lic. Nancy Orihuela
+P1-A2|J|14|INF-116 D|MGr. Iver Winkelmann
+P1-A2|V|14|INF-116 E|M.Sc. Rene Torrez
+P1-A2|L|16|INF-116 I|M.Sc. Daniela Blanco
+P1-A2|X|16|SEG-253 A|Ph.D. Willy Apaza
+# P1-A3
+P1-A3|M|08|INF-251 A/TIC-371 A/IID-264 A|Ph.D. Luisa Velasquez
+P1-A3|J|08|INF-251 A/TIC-371 A/IID-264 A|Ph.D. Luisa Velasquez
+P1-A3|L|10|IID-261 A/COM-371 A/INF-381 A/DAT-318 A|M.Sc. Rosa Flores
+P1-A3|M|10|INF-135 A/TIC-246 A|Ph.D. Luisa Velasquez
+P1-A3|X|10|IID-261 A/COM-371 A/INF-381 A/DAT-318 A|M.Sc. Rosa Flores
+P1-A3|J|10|INF-135 A/TIC-246 A|Ph.D. Luisa Velasquez
+P1-A3|L|12|AUX INF-126 C|No indicado (auxiliar)
+P1-A3|M|12|INF-115 C|Ph.D. Elvis Valero
+P1-A3|X|12|SIS-315 A|Ph.D. Javier Reyes
+P1-A3|J|12|INF-115 C|Ph.D. Elvis Valero
+P1-A3|V|12|SIS-315 A|Ph.D. Javier Reyes
+P1-A3|L|14|SEG-244 B/INF-265 B/INF-371 B/DAT-321 B|Ph.D. Luisa Velasquez
+P1-A3|M|14|INF-114 B|Lic. Ronnald Silva
+P1-A3|X|14|SEG-244 B/INF-265 B/INF-371 B/DAT-321 B|Ph.D. Luisa Velasquez
+P1-A3|J|14|INF-114 B|Lic. Ronnald Silva
+P1-A3|L|16|DAT-251 A/INF-262 A|Lic. Celia Tarquino
+P1-A3|M|16|TRA-374 B|M.Sc. Grover Rodriguez
+P1-A3|J|16|TRA-374 B|M.Sc. Grover Rodriguez
+P1-A3|V|16|INF-116 I|M.Sc. Daniela Blanco
+P1-A3|X|18|DAT-245 B/COM-252 B/INF-372 B/INF-335 B|Lic. Freddy Toledo
+P1-A3|V|18|DAT-245 B/COM-252 B/INF-372 B/INF-335 B|Lic. Freddy Toledo
+P1-A3|X|20|INF-384 A|Lic. Freddy Toledo
+P1-A3|V|20|INF-384 A|Lic. Freddy Toledo
+# P3-L1
+P3-L1|L|08|INF-121 D|Lic. Jhonny Felipez
+P3-L1|M|08|INF-121 A|Lic. Marcelo Aruquipa
+P3-L1|X|08|INF-121 D|Lic. Jhonny Felipez
+P3-L1|J|08|INF-121 A|Lic. Marcelo Aruquipa
+P3-L1|V|08|AUX INF-121 D|No indicado (auxiliar)
+P3-L1|L|10|INF-121 C|Lic. Victoria Hurtado
+P3-L1|M|10|INF-244 C/INF-252 C/COM-322 C|Lic. Jose Zeballos
+P3-L1|X|10|INF-111 D|Lic. Victoria Hurtado
+P3-L1|J|10|INF-244 C/INF-252 C/COM-322 C|Lic. Jose Zeballos
+P3-L1|V|10|AUX INF-133 A|No indicado (auxiliar)
+P3-L1|L|12|INF-133 A|Lic. Jhonny Felipez
+P3-L1|M|12|INF-266 A|Lic. Brigida Carvajal
+P3-L1|X|12|INF-133 A|Lic. Jhonny Felipez
+P3-L1|J|12|INF-266 A|Lic. Brigida Carvajal
+P3-L1|V|12|AUX INF-111 B|No indicado (auxiliar)
+P3-L1|L|14|INF-254 A/IID-311 A|Ph.D. Juan Miranda
+P3-L1|X|14|INF-254 A/IID-311 A|Ph.D. Juan Miranda
+P3-L1|J|14|AUX TAW-251 A|No indicado (auxiliar)
+P3-L1|V|14|AUX INF-111 B|No indicado (auxiliar)
+P3-L1|L|16|SEG-253 A|Ph.D. Willy Apaza
+P3-L1|M|16|SEG-252 B/INF-333 B|M.Sc. Franz Gallardo
+P3-L1|X|16|AUX INF-133 B|No indicado (auxiliar)
+P3-L1|J|16|SEG-252 B/INF-333 B|M.Sc. Franz Gallardo
+P3-L1|V|16|AUX INF-245 A|No indicado (auxiliar)
+P3-L1|M|18|SEG-372 A/TIC-382 A|Lic. Edson Vallejos
+P3-L1|J|18|SEG-372 A/TIC-382 A|Lic. Edson Vallejos
+# P3-L2
+P3-L2|L|08|INF-122 C|Ph.D. Bhylenia Rios
+P3-L2|M|08|INF-266 B|Lic. Jose Zeballos
+P3-L2|X|08|INF-113 A|Ph.D. Jose Tapia
+P3-L2|J|08|INF-266 B|Lic. Jose Zeballos
+P3-L2|V|08|INF-113 A|Ph.D. Jose Tapia
+P3-L2|L|10|INF-132 A|Lic. Jose Zeballos
+P3-L2|M|10|INF-245 A/DAT-319 A|Lic. Marcelo Aruquipa
+P3-L2|X|10|INF-132 A|Lic. Jose Zeballos
+P3-L2|J|10|INF-245 A/DAT-319 A|Lic. Marcelo Aruquipa
+P3-L2|V|10|AUX INF-132 C|No indicado (auxiliar)
+P3-L2|X|12|INF-111 C|Ph.D. Marisol Tellez
+P3-L2|V|12|AUX INF-111 E|No indicado (auxiliar)
+P3-L2|L|14|INF-113 D|Ph.D. Marisol Tellez
+P3-L2|M|14|INF-122 A|Ph.D. Marisol Tellez
+P3-L2|X|14|INF-113 D|Ph.D. Marisol Tellez
+P3-L2|J|14|INF-122 A|Ph.D. Marisol Tellez
+P3-L2|V|14|AUX INF-113 A|No indicado (auxiliar)
+P3-L2|L|16|INF-122 B|Lic. Victor Pozo
+P3-L2|M|16|INF-244 A|Ph.D. Yohoni Cuenca
+P3-L2|X|16|DAT-251 A/INF-262 A|Lic. Celia Tarquino
+P3-L2|J|16|INF-244 A|Ph.D. Yohoni Cuenca
+P3-L2|V|16|INF-122 B|Lic. Victor Pozo
+P3-L2|L|18|INF-244 A/INF-252 A/COM-322 A|Ph.D. Jose Tapia
+P3-L2|X|18|INF-244 A/INF-252 A/COM-322 A|Ph.D. Jose Tapia
+# P3-L3
+P3-L3|M|08|TIC-247 B/SEG-252 A/INF-333 A|Lic. Roberto Vargas
+P3-L3|J|08|TIC-247 B/SEG-252 A/INF-333 A|Lic. Roberto Vargas
+P3-L3|L|10|DAT-253 A/INF-311 A|M.Sc. Menfy Morales
+P3-L3|X|10|DAT-253 A/INF-311 A|M.Sc. Menfy Morales
+P3-L3|J|12|AUX INF-111 D|No indicado (auxiliar)
+P3-L3|V|12|AUX INF-121 C|No indicado (auxiliar)
+P3-L3|M|14|INF-133 C|Lic. Ruben Alcon
+P3-L3|J|14|INF-133 C|Lic. Ruben Alcon
+P3-L3|V|14|AUX INF-111 C|No indicado (auxiliar)
+P3-L3|L|16|SEG-371 A|M.Sc. Cesar Sanchez
+P3-L3|M|16|TIC-247 A|M.Sc. Franz Gallardo
+P3-L3|X|16|AUX INF-122 C|No indicado (auxiliar)
+P3-L3|J|16|TIC-247 A|M.Sc. Franz Gallardo
+# P4-A1
+P4-A1|L|08|INF-242 C|M.Sc. Jorge Teran
+P4-A1|X|08|INF-242 C|M.Sc. Jorge Teran
+P4-A1|V|08|AUX INF-112 B|No indicado (auxiliar)
+P4-A1|L|10|INF-384 B|M.Sc. Grover Rodriguez
+P4-A1|M|10|TRA-256 B|Lic. Eufren Llanque
+P4-A1|X|10|INF-384 B|M.Sc. Grover Rodriguez
+P4-A1|J|10|TRA-256 B|Lic. Eufren Llanque
+P4-A1|M|12|SIS-382 A/INF-320 A|M.Sc. Miguel Cotaña
+P4-A1|J|12|SIS-382 A/INF-320 A|M.Sc. Miguel Cotaña
+P4-A1|L|14|DAT-382 A|M.Sc. Elizabeth Pommier
+P4-A1|M|14|INF-241 A|M.Sc. Miguel Cotaña
+P4-A1|J|14|INF-241 A|M.Sc. Miguel Cotaña
+P4-A1|V|14|DAT-382 A|M.Sc. Elizabeth Pommier
+P4-A1|L|16|INF-242 D|M.Sc. Jorge Teran
+P4-A1|X|16|INF-242 D|M.Sc. Jorge Teran
+P4-A1|M|18|SIS-372 B/INF-318 B/TIC-323 B/TSS-261 B|M.Sc. Edgar Enriquez
+P4-A1|J|18|SIS-372 B/INF-318 B/TIC-323 B/TSS-261 B|M.Sc. Edgar Enriquez
+# P4-A3
+P4-A3|L|08|DAT-261 A|M.Sc. Rosa Flores
+P4-A3|M|08|SIS-245 A|Ph.D. Javier Reyes
+P4-A3|X|08|DAT-261 A|M.Sc. Rosa Flores
+P4-A3|V|08|SIS-245 A|Ph.D. Javier Reyes
+P4-A3|M|10|TRC-251 A|Lic. Lucio Torrico
+P4-A3|J|10|TRC-251 A|Lic. Lucio Torrico
+P4-A3|M|14|INF-242 B|M.Sc. Franz Gallardo
+P4-A3|X|14|AUX INF-121 A|No indicado (auxiliar)
+P4-A3|J|14|INF-242 B|M.Sc. Franz Gallardo
+P4-A3|V|14|AUX INF-117 C|No indicado (auxiliar)
+P4-A3|L|16|AUX INF-112 E|No indicado (auxiliar)
+P4-A3|M|16|INF-382 A|M.Sc. Edgar Enriquez
+P4-A3|V|16|AUX INF-135 C|No indicado (auxiliar)
+P4-A3|X|18|TIC-381|Lic. Boris Alfaro
+P4-A3|V|18|TIC-381|Lic. Boris Alfaro
+# P4-A4
+P4-A4|L|08|INF-117 C|Ph.D. Franz Cuevas
+P4-A4|X|08|INF-117 C|Ph.D. Franz Cuevas
+P4-A4|L|10|INF-242 A|Lic. Roberto Vargas
+P4-A4|M|10|INF-117 A|Lic. Nancy Orihuela
+P4-A4|X|10|INF-242 A|Lic. Roberto Vargas
+P4-A4|J|10|INF-117 A|Lic. Nancy Orihuela
+P4-A4|M|14|INF-242 B|M.Sc. Franz Gallardo
+P4-A4|X|14|TIC-373 A/SEG-312 A|Ph.D. Javier Reyes
+P4-A4|J|14|INF-242 B|M.Sc. Franz Gallardo
+P4-A4|V|14|TIC-373 A/SEG-312 A|Ph.D. Javier Reyes
+P4-A4|L|20|SEG-244 A/INF-265 A/INF-371 A/DAT-321 A|M.Sc. Carlos Mullisaca
+P4-A4|X|20|SEG-244 A/INF-265 A/INF-371 A/DAT-321 A|M.Sc. Carlos Mullisaca
+# P5-A3
+P5-A3|L|08|INF-314 B|Ph.D. Fernando Espinoza
+P5-A3|M|08|INF-312 A|Lic. Lucio Torrico
+P5-A3|X|08|INF-314 B|Ph.D. Fernando Espinoza
+P5-A3|J|08|INF-312 A|Lic. Lucio Torrico
+P5-A3|M|10|DAT-242 A|Lic. Brigida Carvajal
+P5-A3|J|10|DAT-242 A|Lic. Brigida Carvajal
+P5-A3|V|14|AUX INF-242 A|No indicado (auxiliar)
+# P5-A5
+P5-A5|L|10|INF-314 A|Lic. Virginia Nina
+P5-A5|X|10|INF-314 A|Lic. Virginia Nina
+P5-A5|V|12|AUX DAT-135 A|No indicado (auxiliar)
+P5-A5|M|14|DAT-246 A|Ph.D. Franz Cuevas
+P5-A5|J|14|DAT-246 A|Ph.D. Franz Cuevas
+P5-A5|M|16|COM-253/SEG-246|Ph.D. Willy Apaza
+P5-A5|J|16|COM-253/SEG-246|Ph.D. Willy Apaza
+P5-A5|M|18|INF-244 B/INF-252 B|Lic. Celia Tarquino
+P5-A5|J|18|INF-244 B/INF-252 B|Lic. Celia Tarquino
+P5-A5|M|20|TAW-261 A|M.Sc. Carlos Mullisaca
+P5-A5|J|20|TAW-261 A|M.Sc. Carlos Mullisaca
+# P5-L1
+P5-L1|L|10|AUX INF-111 D|No indicado (auxiliar)
+P5-L1|M|10|DAT-242 A/COM-254 A/INF-373 A|Lic. Brigida Carvajal
+P5-L1|J|10|DAT-242 A/COM-254 A/INF-373 A|Lic. Brigida Carvajal
+P5-L1|L|12|DAT-252 A|M.Sc. Carlos Mullisaca
+P5-L1|X|12|DAT-252 A|M.Sc. Carlos Mullisaca
+P5-L1|L|16|INF-246 A|Ph.D. Reynaldo Zeballos
+P5-L1|X|16|INF-246 A|Ph.D. Reynaldo Zeballos
+P5-L1|V|16|AUX INF-252/COM-322/INF-244 C|No indicado (auxiliar)

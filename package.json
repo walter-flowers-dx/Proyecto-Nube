@@ -3,7 +3,16 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22.13.0" },
-  "scripts": { "start": "node --env-file-if-exists=.env server.js", "test": "node --test" },
-  "dependencies": { "three": "0.187.0" }
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env server.js",
+    "test": "node --test",
+    "importar:horarios": "node --env-file-if-exists=.env scripts/importar-horarios.js"
+  },
+  "dependencies": {
+    "three": "0.187.0"
+  }
 }
+
