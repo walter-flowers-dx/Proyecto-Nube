@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { randomUUID } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { examples, rooms } from './public/plans.js';
+import { insertPhotoRecords } from './scripts/horarios-data.js';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 const publicDir = resolve(root, 'public');
@@ -79,8 +80,14 @@ export function createAtlas({ database = process.env.ATLAS_DB || resolve(root,'d
     catch (e) { db.exec('ROLLBACK'); throw e; }
   };
   transaction(() => {
-    if (db.prepare('INSERT OR IGNORE INTO setup VALUES (1)').run().changes && seed) {
-      examples.forEach((example, index) => insert.run('demo-'+index, ...example, 1));
+    const newDatabase = db.prepare('INSERT OR IGNORE INTO setup VALUES (1)').run().changes > 0;
+    if (newDatabase && seed) {
+      // Solo se precarga si la base es nueva y no contiene registros previos.
+      // No alterar registros ya introducidos por estudiantes o administradores.
+      if (db.prepare('SELECT COUNT(*) AS total FROM schedules').get().total === 0) {
+        const result = insertPhotoRecords(db);
+        console.log(`Horarios 2/2026 cargados automáticamente: ${result.created} bloques.`);
+      }
     }
   });
 

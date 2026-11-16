@@ -50,3 +50,46 @@ Para migrar datos, respalda la base mediante SQLite o copia su archivo con el se
 - No se incorporaron horarios oficiales vigentes. El horario semanal es editable desde la aplicación.
 
 `npm test` verifica validación, cruces, cambios simultáneos, persistencia tras reiniciar e historial.
+
+## Horarios incorporados desde fotografías (período 2/2026)
+
+Esta entrega incluye `data/atlas.sqlite` con horarios transcritos de las fotografías de los ambientes:
+`SS-A1`, `SS-A2`, `SS-A3`, `SS-A4`, `PB-A1`, `P1-A1`, `P1-A2`, `P1-A3`,
+`P3-L1`, `P3-L2`, `P3-L3`, `P4-A1`, `P4-A3`, `P4-A4`, `P5-A3`, `P5-A5`, `P5-L1`.
+No se han inventado horarios para P2, P6 ni otras aulas sin fotografía.
+
+**Arranque recomendado (Windows):** descomprime el ZIP, abre CMD dentro de la carpeta,
+usa `npm ci` y luego `npm start`. Visita http://localhost:3000.
+La base ya tiene los horarios; **no necesitas importarlos nuevamente**.
+Si la base se elimina accidentalmente, con el servidor detenido ejecuta `npm run importar:horarios`
+para volver a crearlos. El importador es idempotente y rechaza conflictos con horarios no demostrativos.
+Para importar a una base local previa usa el comando con `ATLAS_DB` apuntando a esa base, siempre
+con el servidor detenido y después de hacer copia de seguridad. No mezcles archivos SQLite
+sin detener el servicio.
+
+**Registro y precisión:** las entradas fuente están en `scripts/horarios-2026-2.txt`.
+Cada línea corresponde a un bloque de dos horas. Las materias compartidas entre varias
+menciones se conservan como **una única reserva del aula** con todas las siglas en el
+campo descriptivo; la primera sigla va en `code`. Cuando una fotografía no muestra
+el nombre de un auxiliar se registra `No indicado (auxiliar)`. Algunas celdas
+fotografiadas tienen reflejos y pueden necesitar cotejo presencial: **revisa los registros
+antes de publicarlos como definitivos**. Las materias sin nombre inequívoco en el catálogo
+figuran como `Asignatura SIGLA`, sin inventar su nombre.
+
+**No confundir períodos:** las fotografías de `P4-L1` y `P5-A2` dicen
+**PERÍODO 1/2026**. Su transcripción se guardó en
+`scripts/horarios-anteriores-2026-1.txt` como referencia histórica, pero **no** se
+cargó en la base del período 2/2026. El modelo actual no tiene selector de período
+académico. Los horarios fotografiados están disponibles para revisión o modificación
+mediante la interfaz del proyecto.
+
+
+### Horarios 2/2026 precargados al primer arranque
+
+Al ejecutar `npm start` con una **base de datos nueva y vacía** y la configuración predeterminada, Atlas importa automáticamente los horarios fotografiados del período **2/2026** desde `scripts/horarios-2026-2.txt`. No es necesario ejecutar `npm run importar:horarios` en una instalación nueva. El proceso es transaccional: si falla, no deja una carga parcial.
+
+**Los datos existentes no se sustituyen ni se duplican** al reiniciar. Si una base antigua ya tiene horarios de demostración o registros propios, el arranque los conserva tal como están. Para incorporar el dataset a una base anterior, respáldala, detén el servidor y ejecuta `npm run importar:horarios`; el importador rechaza conflictos con registros reales en lugar de sobrescribirlos. Los registros del período 1/2026 se conservan en `scripts/horarios-anteriores-2026-1.txt` y no se cargan automáticamente.
+
+La variable `ATLAS_DEMO=0` deshabilita la precarga en una base nueva, útil para instalaciones que necesitan empezar totalmente vacías.
+
+Estos horarios fueron transcritos de fotografías y requieren revisión antes de considerarlos información oficial definitiva.
