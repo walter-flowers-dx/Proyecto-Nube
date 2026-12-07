@@ -13,8 +13,18 @@
 </head>
 <body>
       <div class="search-wrap" role="search">
-        <label class="search"><span data-icon="search"></span><input id="search" type="search" placeholder="Buscar aula o ambiente…" aria-label="Buscar aula o ambiente" autocomplete="off" aria-controls="search-results" aria-expanded="false"><kbd aria-hidden="true">/</kbd></label>
-        <div id="search-results" class="search-results" hidden></div>
+        <label class="search"><span data-icon="search"></span><input id="search" type="search" placeholder="Busca en el edificio…" aria-label="Buscar aulas, docentes, materias y horarios" autocomplete="off" maxlength="160" aria-controls="search-panel"><kbd aria-hidden="true">/</kbd></label>
+        <div id="search-panel" class="search-results" hidden>
+          <div id="search-filters" class="search-filters" role="group" aria-label="Tipo de búsqueda">
+            <button type="button" data-scope="all" aria-pressed="true">Todo</button>
+            <button type="button" data-scope="rooms" aria-pressed="false">Aulas</button>
+            <button type="button" data-scope="teachers" aria-pressed="false">Docentes</button>
+            <button type="button" data-scope="subjects" aria-pressed="false">Materias</button>
+            <button type="button" data-scope="times" aria-pressed="false">Horarios</button>
+          </div>
+          <p id="search-status" role="status"></p>
+          <div id="search-results" class="search-list"></div>
+        </div>
       </div>
   <main class="shell" data-view="building">
     <div class="workspace">
@@ -24,6 +34,8 @@
           <div class="view-actions">
             <button id="building-mode" class="secondary" type="button" data-mode="building" aria-pressed="true" hidden><span data-icon="back"></span> Edificio</button>
             <button id="rooms-button" class="secondary" type="button" aria-controls="inspector" aria-expanded="false" hidden><span data-icon="layers"></span> Ambientes</button>
+            <button id="reports-button" class="secondary reports-button" type="button" aria-haspopup="dialog"><span data-icon="report"></span> Reportes</button>
+            <a class="secondary reports-button admin-link" href="/admin.html">Administración</a>
           </div>
         </div>
         <div class="stage">
@@ -46,13 +58,52 @@
       </aside>
     </div>
   </main>
+  <dialog id="report-dialog" aria-labelledby="report-title">
+    <header class="dialog-head">
+      <h2 id="report-title">Reportar cambio</h2>
+      <button class="icon-button" type="button" data-close="report-dialog" aria-label="Cerrar reporte" data-icon="close"></button>
+    </header>
+    <p id="report-current" class="dialog-note"></p>
+    <form id="report-form">
+      <div id="report-slot" class="form-grid"></div>
+      <div class="form-grid report-contact">
+        <label>Soy<select name="role" required><option value="">Selecciona</option><option value="student">Estudiante</option><option value="teacher">Docente</option></select></label>
+        <label>Contacto <small>(opcional)</small><input name="contact" maxlength="120" placeholder="Correo u otro contacto"></label>
+        <label class="wide">Motivo o fuente del cambio <small>(opcional)</small><textarea name="message" maxlength="600" rows="3"></textarea></label>
+      </div>
+      <p class="dialog-note report-privacy">Solo administración verá tu contacto y el mensaje.</p>
+      <p id="report-error" class="form-error" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button id="report-edit" class="secondary" type="button" hidden>Editar horario base</button>
+        <button class="primary" type="submit">Enviar reporte</button>
+      </div>
+    </form>
+    <p id="report-past" class="dialog-note" hidden>Para reportar este bloque, abre una semana con una clase pendiente.</p>
+    <button id="report-edit-past" class="secondary" type="button" hidden>Editar horario base</button>
+    <div id="report-receipt" hidden>
+      <p class="dialog-note">Reporte pendiente de revisión. Guarda el código para consultar su estado en Reportes.</p>
+      <label class="report-code">Código del reporte<input id="report-receipt-code" readonly></label>
+    </div>
+  </dialog>
+  <dialog id="reports-dialog" aria-labelledby="reports-title">
+    <header class="dialog-head">
+      <h2 id="reports-title">Reportes de horarios</h2>
+      <button class="icon-button" type="button" data-close="reports-dialog" aria-label="Cerrar reportes" data-icon="close"></button>
+    </header>
+    <form id="report-status-form" class="reports-inline">
+      <label>Código del reporte<input name="code" required maxlength="36" spellcheck="false"></label>
+      <button class="secondary" type="submit">Consultar</button>
+    </form>
+    <p id="report-status" class="report-feedback" role="status"></p>
+    <div class="reports-admin"><a class="secondary admin-link" href="/admin.html">Panel de administración</a></div>
+  </dialog>
   <dialog id="edit-dialog" aria-labelledby="edit-title">
     <form id="edit-form">
       <header class="dialog-head">
         <div><div class="kicker" id="edit-room"></div><h2 id="edit-title">Agregar horario</h2></div>
         <button class="icon-button" type="button" data-close="edit-dialog" aria-label="Cerrar editor" data-icon="close"></button>
       </header>
-      <p class="dialog-note">Los cambios se comparten con todas las personas que usan el atlas.</p>
+      <p class="dialog-note">Los cambios del horario base se publican para todos los visitantes.</p>
       <div class="form-grid">
         <div class="wide mention-field">
           <label for="course-mention">Mención</label>

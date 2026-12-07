@@ -9,10 +9,11 @@
   "scripts": {
     "start": "node --env-file-if-exists=.env server.js",
     "test": "node --test",
-    "importar:horarios": "node --env-file-if-exists=.env scripts/importar-horarios.js"
+    "importar:horarios": "node --env-file-if-exists=.env scripts/importar-horarios.js",
+    "migrar:nube": "node --env-file-if-exists=.env scripts/migrar-nube.js"
   },
   "dependencies": {
+    "pg": "^8.23.1",
     "three": "0.187.0"
   }
 }
-

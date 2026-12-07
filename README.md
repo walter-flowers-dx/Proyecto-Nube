@@ -13,17 +13,26 @@ npm start
 
 Abre [localhost:3000](http://127.0.0.1:3000). El edificio 3D ocupa la pantalla: selecciona una franja de la fachada o un piso de la barra lateral para abrir su plano. El subsuelo también está en la barra. Selecciona un aula para consultar horarios; «Ambientes» abre la lista del piso. Cierra el panel con su botón o con Escape para volver al modelo. Usa «Edificio» para regresar a la fachada, o el buscador para llegar directamente a un aula. La barra de pisos, el plano 2D y la lista de ambientes se pueden manejar con teclado. Si WebGL no está disponible, se abre el plano 2D.
 
-Cada aula y laboratorio tiene un horario semanal. También se pueden agendar el auditorio y la sala audiovisual. Selecciona un día para ver sus bloques. **Agregar horario** abre el formulario de materia, docente, día y horas, con sigla y paralelo opcionales. Selecciona un bloque para editarlo o eliminarlo. Las franjas no pueden solaparse dentro del mismo ambiente.
+Cada aula y laboratorio tiene un horario semanal. También se pueden agendar el auditorio y la sala audiovisual. Cambia de semana o día para ver sus bloques. El buscador consulta aulas, docentes, materias con horario y bloques por día y hora en la semana seleccionada.
 
 El formulario permite filtrar materias por las siete menciones y buscarlas por nombre o sigla. Seleccionar una completa materia y sigla; también se pueden escribir otras actividades. El catálogo incluye asignaturas comunes, materias por semestre, electivas específicas y programas de técnico superior, transcritos de los siete planes aportados (resolución HCU 533/2022). El catálogo no asigna aulas ni horarios. Las siglas y nombres están en `public/curriculum-a.js`, `public/curriculum-b.js` y `public/courses.js`.
 
-Los datos que aparecen al iniciar son ejemplos y están marcados. Editar uno lo convierte en un registro comunitario; reemplázalo con información confirmada. Un día sin registros solo indica que todavía no se cargaron horarios.
+Cuando hay horarios de ejemplo, el visor los identifica. Un día sin registros indica que todavía no se cargaron horarios para esa fecha.
+
+## Reportar y publicar cambios
+
+1. Abre un bloque, selecciona la nueva aula, día u horas y elige **Solo esta clase** o **Cada semana**. La clase de origen y su destino se eligen dentro de la misma semana. Estudiantes y docentes pueden indicar su rol y dejar un contacto privado. El rol es declarado.
+2. Guarda el código del reporte. En **Reportes** puedes consultar su estado y la respuesta de administración.
+3. Desde **Administración** o `/admin`, inicia sesión para abrir el panel de reportes. Filtra por pendientes, aprobados o rechazados y selecciona un reporte para comparar el horario actual con la propuesta. Puedes ajustarla antes de aprobarla. El servidor comprueba si se modificó el bloque y si el aula está ocupada. Los cambios aprobados aparecen en los horarios y el buscador. Los puntuales solo se aplican a la semana indicada.
+4. Para editar el horario base, el administrador puede elegir **Agregar horario base** en un aula o **Editar horario base** al abrir un bloque. Para ajustar un bloque con cambios publicados, crea un nuevo reporte.
+
+Para habilitar el acceso administrativo local, guarda `ATLAS_ADMIN_PASSWORD` (16 a 256 caracteres) en `.env`. Reinicia el servidor después de editar ese archivo. Puedes fijar `ATLAS_SESSION_SECRET` (32 caracteres como mínimo) para conservar las sesiones al reiniciar. Mantén ambos valores fuera de Git.
 
 ## Publicación posterior
 
 ### Datos en OneDrive en este PC
 
-`npm start` carga la configuración local de `.env`. En este PC, `ATLAS_DB` apunta a `C:/Users/edwin/OneDrive/nube/atlas.sqlite`: allí se guardan los horarios y su historial. El código y las dependencias permanecen en la carpeta del proyecto. OneDrive se encarga de subir los archivos mientras su aplicación esté activa.
+`npm start` carga la configuración local de `.env`. SQLite guarda los horarios, reportes e historial en `data/atlas.sqlite` por defecto. Puedes apuntar `ATLAS_DB` a un archivo en una carpeta sincronizada de OneDrive para desarrollo local.
 
 Para configurar otro PC, copia `.env.example` a `.env`, ajusta `ATLAS_DB` y ejecuta `npm start`. `.env` no se incluye en Git. Las variables del entorno tienen prioridad sobre `.env`; sin configuración se conserva `data/atlas.sqlite`.
 
@@ -31,7 +40,7 @@ Usa esta base desde una sola instancia en un PC. Antes de abrirla en otro equipo
 
 ### Servidor alojado
 
-Ejecuta el mismo servicio Node.js en un servidor con HTTPS y disco persistente. El frontend y la API se sirven en el mismo dominio; un alojamiento de solo archivos estáticos no guardará los cambios compartidos.
+Ejecuta el servicio Node.js en un alojamiento con HTTPS que admita `npm ci` y `npm start`, o construye la imagen con el `Dockerfile` incluido. El frontend y la API se sirven en el mismo dominio. Conecta un PostgreSQL administrado para que horarios, reportes e historial se conserven al reemplazar el servidor. Configura GET `/api/health` como comprobación de salud y activa los respaldos de la base en el alojamiento.
 
 | Variable | Uso |
 | --- | --- |
@@ -39,8 +48,12 @@ Ejecuta el mismo servicio Node.js en un servidor con HTTPS y disco persistente. 
 | `PORT` | Puerto que asigna el alojamiento; por defecto, `3000`. |
 | `ATLAS_DB` | Ruta de SQLite en el volumen persistente. Por defecto, `data/atlas.sqlite`. |
 | `ATLAS_DEMO` | Usa `0` para iniciar una base nueva vacía. No borra ejemplos de una base existente. |
+| `DATABASE_URL` | Cadena de conexión de PostgreSQL, con las opciones TLS que indique el proveedor. Tiene prioridad sobre `ATLAS_DB`. |
+| `ATLAS_PUBLIC_URL` | Origen público HTTPS, por ejemplo `https://atlas.example`. Habilita la cookie segura y valida el origen de las escrituras. |
+| `ATLAS_ADMIN_PASSWORD` | Contraseña de administración. Configúrala como secreto del alojamiento. |
+| `ATLAS_SESSION_SECRET` | Secreto aleatorio de al menos 32 caracteres, compartido entre instancias del mismo despliegue. |
 
-Para migrar datos, respalda la base mediante SQLite o copia su archivo con el servicio detenido. Arranca una instancia del servicio con acceso al volumen. Si hay proxy inverso, conserva la cabecera `Host` pública. Todas las personas con acceso al sitio pueden editar horarios sin cuenta; la base registra altas, cambios y bajas en la tabla `changes`. Los formularios desactualizados se rechazan para no sobrescribir cambios recientes.
+Para trasladar SQLite a PostgreSQL, detén las escrituras locales, respalda SQLite y configura `ATLAS_DB` con esa copia y `DATABASE_URL` con una base vacía. Ejecuta `npm run migrar:nube` **antes** de arrancar el servicio alojado. La migración conserva horarios, reportes e historial y rechaza un destino con datos. Si partes de una base vacía, el servidor carga los horarios transcritos en el primer arranque, salvo que configures `ATLAS_DEMO=0`.
 
 ## Fuentes y verificación
 

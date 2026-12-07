@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Administración · Atlas Informática</title>
+  <link rel="icon" href="/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/admin.css">
+  <script type="module" src="/admin.js"></script>
+</head>
+<body class="admin-page">
+  <header class="admin-header">
+    <div class="admin-container admin-top">
+      <a class="admin-brand" href="/"><img src="/mark.svg" width="30" height="30" alt="">Atlas Informática</a>
+      <nav aria-label="Navegación de administración">
+        <a href="/">Volver al mapa</a>
+        <button id="admin-logout" type="button" hidden>Cerrar sesión</button>
+      </nav>
+    </div>
+  </header>
+  <main class="admin-container">
+    <section id="admin-access" class="admin-access" aria-labelledby="access-title">
+      <h1 id="access-title">Administración</h1>
+      <p>Inicia sesión para revisar reportes y publicar cambios de horario.</p>
+      <form id="admin-login" class="admin-login" hidden>
+        <label>Contraseña de administrador
+          <input name="password" type="password" required autocomplete="current-password" maxlength="256">
+        </label>
+        <button class="primary" type="submit">Iniciar sesión</button>
+      </form>
+      <p id="access-feedback" class="admin-feedback" role="status">Comprobando la sesión…</p>
+    </section>
+    <section id="admin-panel" aria-labelledby="admin-title" hidden>
+      <div class="admin-heading">
+        <h1 id="admin-title">Reportes de horarios</h1>
+        <button class="secondary" id="report-refresh" type="button">Actualizar</button>
+      </div>
+      <div id="report-filters" class="report-stats" role="group" aria-label="Filtrar por estado">
+        <button type="button" data-status="pending" aria-pressed="true">Pendientes <strong>—</strong></button>
+        <button type="button" data-status="approved" aria-pressed="false">Aprobados <strong>—</strong></button>
+        <button type="button" data-status="rejected" aria-pressed="false">Rechazados <strong>—</strong></button>
+      </div>
+      <p id="admin-feedback" class="admin-feedback" role="status"></p>
+      <div class="admin-workspace">
+        <section class="admin-queue" aria-labelledby="queue-title">
+          <h2 id="queue-title">Pendientes</h2>
+          <div id="admin-reports"></div>
+          <div class="admin-pages">
+            <button class="secondary" id="reports-prev" type="button" hidden>Anterior</button>
+            <button class="secondary" id="reports-next" type="button" hidden>Siguiente</button>
+          </div>
+        </section>
+        <section id="report-detail" class="admin-detail" aria-label="Detalle del reporte" tabindex="-1"></section>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

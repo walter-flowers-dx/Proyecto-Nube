@@ -1,5 +1,6 @@
 import { categories, floors, rooms, dayNames } from './plans.js';
 import {setupSubjectPicker} from './subject-picker.js';
+import {api, esc, formatDate, setupReports, shiftDate} from './reports.js';
 
 const $ = id => document.getElementById(id);
 const icons = {
@@ -21,34 +22,34 @@ const icons = {
   monitor:'<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M12 17v4m-4 0h8"/>',
   people:'<circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 4v2"/>',
   briefcase:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V4h6v3M3 12l9 2 9-2"/>',
-  edit:'<path d="m5 16-1 4 4-1L20 7l-3-3L5 16Zm10-10 3 3"/>',
+  report:'<path d="M4 4h16v12H9l-5 4V4Zm4 4h8m-8 4h5"/>',
   trash:'<path d="M4 7h16M6 7l1 13h10l1-13M9 7V4h6v3m-5 3v6m4-6v6"/>',
 };
 const icon = name => '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(icons[name] || '')+'</svg>';
 for(const el of document.querySelectorAll('[data-icon]')) el.innerHTML=icon(el.dataset.icon);
-const esc = value => String(value ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
-const normalize = str => str.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 const roomById = new Map(rooms.map(r=>[r.id,r]));
 const floorById = new Map(floors.map(f=>[f.id,f]));
 const daysShort = ['Lu','Ma','Mi','Ju','Vi','Sá','Do'];
 const editDialog=$('edit-dialog'), form=$('edit-form'), search=$('search');
 const subjectPicker=setupSubjectPicker(form);
-let floor=floorById.get('PB'), room=null, day=1, mode='building', flat=false, viewer, viewerFailed=false;
+const campusDate=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'America/La_Paz'}).format(new Date());
+const weekday=date=>new Date(date+'T00:00:00Z').getUTCDay() || 7;
+const date=campusDate();
+let week=shiftDate(date,1-weekday(date)), admin=false;
+let floor=floorById.get('PB'), room=null, day=weekday(date), mode='building', flat=false, viewer, viewerFailed=false;
 let schedules=[], loadState='loading', serial=0, editRoom, editEntry, saving=false, toastTimer, lastFocus, panelOpen=false;
 const dot = (type) => '<span class="dot" style="--tone:'+categories[type].color+'"></span>';
 form.elements.day.innerHTML=dayNames.map((name,i)=>'<option value="'+(i+1)+'">'+name+'</option>').join('');
 
-async function api(url,options) {
-  const response=await fetch(url,options);
-  const data=await response.json();
-  if(!response.ok) throw new Error(data.error || 'No se pudo completar la operación.');
-  return data;
-}
+const reports=setupReports({
+  onSession:active=>{if(admin!==active){admin=active;renderBody();}},
+  onEdit:openEdit
+});
 async function loadSchedule() {
   const request=++serial;
   if(!room?.bookable || mode==='building') return;
   try {
-    const data=await api('/api/schedules?room='+encodeURIComponent(room.id));
+    const data=await api('/api/schedules?'+new URLSearchParams({room:room.id,week}));
     if(request!==serial) return;
     schedules=data;loadState='ready';
   } catch {
@@ -60,22 +61,29 @@ async function loadSchedule() {
 
 function scheduleMarkup() {
   const items=schedules.filter(e=>e.day===day);
-  const itemsMarkup=items.map(e=>'<button type="button" class="entry" data-entry="'+esc(e.id)+'" title="Editar horario" aria-label="'+esc('Editar '+e.subject+', '+dayNames[day-1]+' de '+e.start+' a '+e.end)+'">'+
+  const canReport=shiftDate(week,day-1)>=campusDate();
+  const itemsMarkup=items.map(e=>'<button type="button" class="entry" data-entry="'+esc(e.id)+'" aria-label="'+esc((canReport?'Reportar cambio de ':'Ver ')+e.subject+', '+dayNames[day-1]+' de '+e.start+' a '+e.end)+'">'+
     '<span class="entry-time"><span>'+esc(e.start)+'</span><small>'+esc(e.end)+'</small></span>'+
     '<span class="entry-copy"><strong>'+esc(e.subject)+'</strong>'+
-      '<span class="entry-tags">'+[e.code,e.group?'Paralelo '+e.group:''].filter(Boolean).map(value=>'<span>'+esc(value)+'</span>').join('')+(e.demo?'<em>Ejemplo</em>':'')+'</span>'+
-      '<span class="entry-teacher">'+icon('people')+'<span>'+esc(e.teacher)+'</span></span></span>'+icon('edit')+'</button>').join('');
+      '<span class="entry-tags">'+[e.code,e.group?'Paralelo '+e.group:''].filter(Boolean).map(value=>'<span>'+esc(value)+'</span>').join('')+(e.demo?'<em>Ejemplo</em>':'')+
+      (e.change?'<em class="published-change">'+(e.change==='once'?'Cambio puntual':'Horario actualizado')+'</em>':'')+'</span>'+
+      '<span class="entry-teacher">'+icon('people')+'<span>'+esc(e.teacher)+'</span></span>'+
+      (canReport?'<span class="entry-action">'+icon('report')+' Reportar cambio</span>':'')+'</span></button>').join('');
   const tabs=dayNames.map((name,i)=>'<button class="day-tab" data-day="'+(i+1)+'" title="'+name+'" aria-label="'+name+'" aria-pressed="'+(day===i+1)+'" data-has="'+schedules.some(e=>e.day===i+1)+'" type="button">'+daysShort[i]+'</button>').join('');
   const count=items.length, onlyExamples=count>0 && items.every(e=>e.demo);
   const note=schedules.some(e=>e.demo)?'<p class="schedule-note">'+icon('info')+'<span>Horarios de ejemplo. Reemplázalos con datos confirmados.</span></p>':'';
-  let content=itemsMarkup || '<div class="schedule-empty">'+icon('calendar')+'<div><strong>Sin horarios para '+dayNames[day-1]+'</strong><p>Agrega el primer bloque de este día.</p></div></div>';
+  let content=itemsMarkup || '<div class="schedule-empty">'+icon('calendar')+'<strong>Sin horarios para '+dayNames[day-1]+'</strong></div>';
   if(loadState==='loading') content='<div class="empty">Cargando horarios…</div>';
   if(loadState==='error') content='<div class="empty"><strong>No se pudieron cargar los horarios.</strong><button type="button" class="secondary" id="retry">Reintentar</button></div>';
   return '<div class="section-head"><h3>Horario semanal</h3>'+icon('calendar')+'</div>'+
+    '<div class="week-nav" role="group" aria-label="Semana del horario">'+
+    '<button type="button" class="icon-button" data-week="-7" title="Semana anterior" aria-label="Semana anterior">'+icon('back')+'</button>'+
+    '<span>'+formatDate(week)+' – '+formatDate(shiftDate(week,6))+'</span>'+
+    '<button type="button" class="icon-button week-next" data-week="7" title="Semana siguiente" aria-label="Semana siguiente">'+icon('back')+'</button></div>'+
     '<div class="day-tabs" role="group" aria-label="Día de la semana">'+tabs+'</div>'+note+
-    '<div class="schedule-day-heading"><strong>'+dayNames[day-1]+'</strong><span>'+ (loadState==='ready'?count+' '+(onlyExamples?'ejemplo':'bloque')+(count===1?'':'s'):loadState==='loading'?'Cargando…':'Sin conexión')+'</span></div>'+
+    '<div class="schedule-day-heading"><strong>'+dayNames[day-1]+' '+formatDate(shiftDate(week,day-1))+'</strong><span>'+ (loadState==='ready'?count+' '+(onlyExamples?'ejemplo':'bloque')+(count===1?'':'s'):loadState==='loading'?'Cargando…':'Sin conexión')+'</span></div>'+
     '<div class="entries" role="region" aria-label="'+dayNames[day-1]+'">'+content+'</div>'+
-    '<button id="add-entry" class="primary add-button" type="button"'+(loadState==='loading'?' disabled':'')+'>'+icon('plus')+' Agregar horario</button>';
+    (admin?'<button id="add-entry" class="primary add-button" type="button"'+(loadState==='loading'?' disabled':'')+'>'+icon('plus')+' Agregar horario base</button>':'');
 }
 function roomList(wasOpen) {
   return '<details class="room-list"'+(wasOpen?' open':'')+'><summary><span>'+icon('chevron')+(room?'Cambiar ambiente':'Ambientes del piso')+'</span><small>'+floor.rooms.length+'</small></summary>'+
@@ -93,6 +101,7 @@ function renderBody() {
   const text=room?.bookable?scheduleMarkup():room?'<div class="empty"><strong>Ambiente sin horario de clases</strong>Consulta otros espacios de este piso en la lista.</div>':'';
   host.innerHTML=text+roomList(open);
   if(focused?.dataset.day) host.querySelector('[data-day="'+focused.dataset.day+'"]')?.focus({preventScroll:true});
+  if(focused?.dataset.week) host.querySelector('[data-week="'+focused.dataset.week+'"]')?.focus({preventScroll:true});
 }
 function renderHeader() {
   const host=$('side-header');
@@ -157,9 +166,9 @@ function showFloor(nextFloor,nextRoom) {
   if(!stay) { schedules=[];loadState='loading'; }
   renderMap();renderHeader();renderBody();
   if(moveFocus) (panelOpen?$('side-header'):$('floor-buttons').querySelector('[data-floor="'+floor.id+'"]')).focus({preventScroll:true});
-  if(!stay || loadState==='error') loadSchedule();
+  if(!stay || loadState==='error') return loadSchedule();
 }
-function pick(r) { panelOpen=true;showFloor(floorById.get(r.floor),r); }
+function pick(r) { panelOpen=true;return showFloor(floorById.get(r.floor),r); }
 function selectFloor(id) {
   const f=floorById.get(id);
   panelOpen=false;
@@ -198,12 +207,16 @@ $('side-body').addEventListener('click',e=>{
   const btn=e.target.closest('button');
   if(!btn) return;
   if(btn.dataset.floor) {selectFloor(btn.dataset.floor);return;}
-  if(btn.dataset.day) {day=Number(btn.dataset.day);renderBody();}
+  if(btn.dataset.week) {
+    week=shiftDate(week,Number(btn.dataset.week));schedules=[];loadState='loading';
+    renderBody();loadSchedule();
+  }
+  else if(btn.dataset.day) {day=Number(btn.dataset.day);renderBody();}
   else if(btn.dataset.room) {
     pick(roomById.get(btn.dataset.room),false);
     $('side-body').querySelector('[data-room="'+btn.dataset.room+'"]')?.focus({preventScroll:true});
-  } else if(btn.dataset.entry) openEdit(schedules.find(x=>x.id===btn.dataset.entry));
-  else if(btn.id==='add-entry') openEdit(null);
+  } else if(btn.dataset.entry) reports.open(schedules.find(x=>x.id===btn.dataset.entry),week,campusDate(),admin);
+  else if(btn.id==='add-entry' && admin) openEdit(null);
   else if(btn.id==='retry') loadSchedule();
 });
 $('floor-buttons').addEventListener('pointerover',e=>{viewer?.highlightFloor(e.target.closest('[data-floor]')?.dataset.floor);});
@@ -211,33 +224,100 @@ $('floor-buttons').addEventListener('pointerleave',()=>viewer?.highlightFloor(nu
 $('floor-buttons').addEventListener('focusin',e=>{viewer?.highlightFloor(e.target.closest('[data-floor]')?.dataset.floor);});
 $('floor-buttons').addEventListener('focusout',()=>viewer?.highlightFloor(null));
 
-const results=$('search-results');
-const searchIndex=rooms.map(r=>[r,normalize(r.name+' '+r.id+' '+r.id.replace('-','')+' '+floorById.get(r.floor).name)]);
-function closeSearch(){results.hidden=true;search.setAttribute('aria-expanded','false');}
-function searchResults(){
-  const tokens=normalize(search.value).split(' ').filter(Boolean);
-  if(!tokens.length){closeSearch();return;}
-  const hits=searchIndex.filter(([,terms])=>tokens.every(t=>terms.includes(t))).slice(0,16);
-  results.innerHTML=hits.map(([r])=>'<button type="button" class="search-result" data-room="'+r.id+'">'+dot(r.type)+
-    '<span><strong>'+esc(r.name)+'</strong><small>'+esc(floorById.get(r.floor).name)+' · '+esc(r.id)+'</small></span></button>').join('')||'<p>Sin resultados. Prueba «P4-A1» o «Biblioteca».</p>';
-  results.hidden=false;search.setAttribute('aria-expanded','true');
+const searchPanel=$('search-panel'), results=$('search-results'), searchStatus=$('search-status');
+const searchHints={all:'Prueba «P4-A1», un apellido, una materia o «lunes 8:00».', rooms:'Escribe el nombre o código del aula.',
+  teachers:'Escribe el nombre o apellido del docente.', subjects:'Escribe el nombre o sigla de una materia con horario.',
+  times:'Escribe un día, una hora o ambos. Por ejemplo, «lunes 8:00».'};
+let searchScope='all', searchTimer, searchRequest;
+
+function closeSearch() {
+  clearTimeout(searchTimer);
+  searchRequest?.abort();
+  searchPanel.hidden=true;
 }
-function chooseSearch(id){
-  search.value='';closeSearch();pick(roomById.get(id));
+
+function searchResults() {
+  clearTimeout(searchTimer);
+  searchRequest?.abort();
+  searchPanel.hidden=false;
+  results.replaceChildren();
+  results.scrollTop=0;
+  const query=search.value.trim();
+  if(query.length<2) {
+    searchStatus.textContent=searchHints[searchScope];
+    return;
+  }
+  searchStatus.textContent='Buscando…';
+  searchTimer=setTimeout(async ()=>{
+    const request=new AbortController();
+    searchRequest=request;
+    try {
+      const params=new URLSearchParams({q:query,scope:searchScope,week});
+      const hits=await api('/api/search?'+params,{signal:request.signal});
+      if(request.signal.aborted) return;
+      const roomResults=hits.rooms.map(id=>{
+        const r=roomById.get(id);
+        return searchResult(id,icon('pin'),r.name,floorById.get(r.floor).name+' · '+id);
+      });
+      const scheduleResults=hits.schedules.map(block=>{
+        const teacherFirst=searchScope==='teachers';
+        const subject=[block.code,block.subject].filter(Boolean).join(' · ');
+        const title=teacherFirst?block.teacher:subject;
+        const time=dayNames[block.day-1]+' '+formatDate(block.date)+', '+block.start+'–'+block.end;
+        const detail=[teacherFirst?subject:block.teacher,time,block.room,
+          block.group?'Paralelo '+block.group:'',block.demo?'Ejemplo':''].filter(Boolean).join(' · ');
+        return searchResult(block.room,icon(teacherFirst?'people':searchScope==='subjects'?'school':'calendar'),title,detail,block);
+      });
+      const count=roomResults.length+scheduleResults.length;
+      searchStatus.textContent=!count?'Sin resultados. Prueba con otro término.':hits.more?count+' resultados. Escribe más para acotar la búsqueda.':
+        count+(count===1?' resultado':' resultados');
+      results.innerHTML=roomResults.join('')+scheduleResults.join('');
+    } catch {
+      if(!request.signal.aborted) searchStatus.textContent='No se pudo buscar. Vuelve a abrir el buscador para reintentar.';
+    }
+  },150);
 }
+
+function searchResult(id, symbol, title, detail, block) {
+  const slot=block?' data-day="'+block.day+'" data-entry="'+esc(block.id)+'"':'';
+  return '<button type="button" class="search-result" data-room="'+esc(id)+'"'+slot+'>'+symbol+
+    '<span><strong>'+esc(title)+'</strong><small>'+esc(detail)+'</small></span></button>';
+}
+
+async function chooseSearch(result) {
+  if(result.dataset.day) day=Number(result.dataset.day);
+  search.value='';
+  closeSearch();
+  const opening=pick(roomById.get(result.dataset.room));
+  const header=$('side-header');
+  header.focus({preventScroll:true});
+  await opening;
+  if(result.dataset.entry && document.activeElement===header) {
+    $('side-body').querySelector('[data-entry="'+CSS.escape(result.dataset.entry)+'"]')?.focus();
+  }
+}
+
 search.addEventListener('input',searchResults);
-search.addEventListener('focus',searchResults);
-results.addEventListener('click',e=>{const id=e.target.closest('[data-room]')?.dataset.room;if(id) chooseSearch(id);});
-document.addEventListener('click',e=>{if(!e.target.closest('.search-wrap')) closeSearch();});
-document.addEventListener('focusin',e=>{if(!e.target.closest('.search-wrap')) closeSearch();});
+search.addEventListener('focus',()=>{if(searchPanel.hidden) searchResults();});
+search.addEventListener('click',()=>{if(searchPanel.hidden) searchResults();});
+$('search-filters').addEventListener('click',e=>{
+  const button=e.target.closest('[data-scope]');
+  if(!button) return;
+  searchScope=button.dataset.scope;
+  for(const filter of $('search-filters').children) filter.setAttribute('aria-pressed',String(filter===button));
+  searchResults();
+});
+results.addEventListener('click',e=>{const result=e.target.closest('[data-room]');if(result) chooseSearch(result);});
+document.addEventListener('click',e=>{if(!searchPanel.hidden && !e.target.closest('.search-wrap')) closeSearch();});
+document.addEventListener('focusin',e=>{if(!searchPanel.hidden && !e.target.closest('.search-wrap')) closeSearch();});
 document.addEventListener('keydown',e=>{
   document.documentElement.dataset.keyboard='true';
   const focus=e.target;
-  if(e.key==='Escape' && panelOpen && !document.querySelector('dialog[open]') && results.hidden){closeInspector();return;}
+  if(e.key==='Escape' && panelOpen && !document.querySelector('dialog[open]') && searchPanel.hidden){closeInspector();return;}
   if(e.key==='/' && !focus.matches('input,textarea,select,[contenteditable]') && !document.querySelector('dialog[open]')){
     e.preventDefault();search.focus();
   }
-  if(!focus.closest('.search-wrap') || results.hidden) return;
+  if(!focus.closest('.search-wrap') || searchPanel.hidden) return;
   const options=[...results.querySelectorAll('button')];
   if(e.key==='Escape'){closeSearch();if(focus!==search){search.focus();closeSearch();}}
   if(e.key==='ArrowDown'||e.key==='ArrowUp'){
@@ -246,12 +326,13 @@ document.addEventListener('keydown',e=>{
     options[(index<0?(e.key==='ArrowDown'?0:options.length-1):(index+options.length+(e.key==='ArrowDown'?1:-1))%options.length)]?.focus();
   }
   if(e.key==='Enter' && focus===search && options[0]){
-    e.preventDefault();chooseSearch(options[0].dataset.room);
+    e.preventDefault();chooseSearch(options[0]);
   }
 });
 document.addEventListener('pointerdown',()=>{document.documentElement.dataset.keyboard='false';},{capture:true});
 
 function openEdit(entry){
+  if(!admin) return;
   editRoom=room;editEntry=entry;lastFocus=document.activeElement;
   form.reset();
   $('form-error').hidden=true;$('delete-entry').hidden=!entry;
@@ -294,9 +375,12 @@ async function mutate(deleting){
 }
 form.addEventListener('submit',e=>{e.preventDefault();mutate(false);});
 $('delete-entry').addEventListener('click',()=>{if(confirm('¿Eliminar este horario compartido?')) mutate(true);});
-window.addEventListener('focus',()=>{if(!editDialog.open) loadSchedule();});
+window.addEventListener('focus',()=>{
+  reports.sync().catch(()=>{});
+  if(!document.querySelector('dialog[open]')) loadSchedule();
+});
 
-renderMap();renderHeader();renderBody();loadSchedule();
+renderMap();renderHeader();renderBody();loadSchedule();reports.sync().catch(()=>{});
 try {
   const {createViewer}=await import('./viewer.js');
   viewer=createViewer($('scene'),pick,selectFloor);

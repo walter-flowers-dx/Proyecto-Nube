@@ -1,11 +1,13 @@
 import { createServer } from 'node:http';
-import { createReadStream, mkdirSync, statSync } from 'node:fs';
+import { createReadStream, statSync } from 'node:fs';
 import { resolve, dirname, extname, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomUUID } from 'node:crypto';
-import { DatabaseSync } from 'node:sqlite';
-import { examples, rooms } from './public/plans.js';
-import { insertPhotoRecords } from './scripts/horarios-data.js';
+import { dayNames, floors, rooms } from './public/plans.js';
+import { openStorage } from './storage.js';
+import { adminAuth, rateLimit } from './admin-auth.js';
+import { assertAvailable, atlasWeek, failure, getCalendar, listReports, reportStatus, reviewReport,
+  scheduleAt, submitReport, today } from './schedule-changes.js';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 const publicDir = resolve(root, 'public');
@@ -14,9 +16,51 @@ const mime = { '.html':'text/html; charset=utf-8', '.js':'text/javascript; chars
   '.css':'text/css; charset=utf-8', '.jpg':'image/jpeg', '.svg':'image/svg+xml', '.woff2':'font/woff2' };
 const bookable = new Set(rooms.filter(r => r.bookable).map(r => r.id));
 const time = /^([01]\d|2[0-3]):[0-5]\d$/;
-const failure = (status, message) => Object.assign(new Error(message), { status });
+const normalizeSearch = value => value.toLowerCase().normalize('NFD')
+  .replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+const floorNames = new Map(floors.map(floor => [floor.id, floor.name]));
+const roomSearch = new Map(rooms.map(room => [room.id, normalizeSearch(
+  `${room.name} ${room.id} ${room.id.replace('-', '')} ${floorNames.get(room.floor)}`
+)]));
+const searchScopes = new Set(['all', 'rooms', 'teachers', 'subjects', 'times']);
+const searchTime = /\b(?:[01]?\d|2[0-3]):[0-5]\d\b/g;
 
-function validate(input) {
+function searchAtlas(query, scope, blocks) {
+  const hours = (query.match(searchTime) ?? []).map(hour => hour.padStart(5, '0')).sort();
+  const [start, end = start] = [hours[0], hours.at(-1)];
+  const terms = normalizeSearch(query.replace(searchTime, ' ')).split(' ').filter(Boolean);
+  const matches = text => terms.every(term => text.includes(term));
+  const matchesTime = block => !start || (start === end ? block.start <= start && start < block.end :
+    block.start < end && start < block.end);
+  const roomHits = [];
+  const scheduleHits = [];
+  const roomLimit = scope === 'all' ? 5 : 30;
+  const scheduleLimit = 30;
+  if (!terms.length && !hours.length) return { rooms:roomHits, schedules:scheduleHits, more:false };
+  if (!hours.length && (scope === 'all' || scope === 'rooms')) {
+    for (const [id, text] of roomSearch) {
+      if (matches(text)) roomHits.push(id);
+      if (roomHits.length > roomLimit) break;
+    }
+  }
+  if (scope !== 'rooms') {
+    for (const block of blocks) {
+      if (!roomSearch.has(block.room) || !matchesTime(block)) continue;
+      const subject = `${block.subject} ${block.code} ${block.code.replace(/-/g, '')}`;
+      const slot = `${dayNames[block.day - 1]} ${roomSearch.get(block.room)}`;
+      const text = scope === 'teachers' ? block.teacher : scope === 'subjects' ? subject :
+        scope === 'times' ? slot : `${block.teacher} ${subject} ${slot} ${block.group}`;
+      if (matches(normalizeSearch(text))) {
+        scheduleHits.push(block);
+        if (scheduleHits.length > scheduleLimit) break;
+      }
+    }
+  }
+  return { rooms:roomHits.slice(0, roomLimit), schedules:scheduleHits.slice(0, scheduleLimit),
+    more:roomHits.length > roomLimit || scheduleHits.length > scheduleLimit };
+}
+
+function readSlot(input) {
   const { room, day, start, end } = input ?? {};
   if (!bookable.has(room) || !Number.isInteger(day) || day < 1 || day > 7) {
     throw failure(400, 'Elige un ambiente y un día válidos.');
@@ -24,7 +68,11 @@ function validate(input) {
   if (typeof start !== 'string' || typeof end !== 'string' || !time.test(start) || !time.test(end) || start >= end) {
     throw failure(400, 'La hora de salida debe ser posterior a la de entrada.');
   }
-  const fields = { room, day, start, end };
+  return { room, day, start, end };
+}
+
+function validate(input) {
+  const fields = readSlot(input);
   for (const [key, limit] of Object.entries({ subject:100, teacher:120, code:20, group:20 })) {
     const value = input[key];
     const required = key === 'subject' || key === 'teacher';
@@ -49,47 +97,12 @@ async function jsonBody(req) {
 }
 
 export function createAtlas({ database = process.env.ATLAS_DB || resolve(root,'data','atlas.sqlite'),
-  seed = process.env.ATLAS_DEMO !== '0' } = {}) {
-  if (database !== ':memory:') mkdirSync(dirname(resolve(database)), { recursive:true });
-  const db = new DatabaseSync(database);
-  db.exec(`
-    PRAGMA journal_mode = WAL;
-    PRAGMA busy_timeout = 5000;
-    CREATE TABLE IF NOT EXISTS schedules (
-      id TEXT PRIMARY KEY, room TEXT NOT NULL, day INTEGER NOT NULL, start TEXT NOT NULL,
-      end TEXT NOT NULL, code TEXT NOT NULL, subject TEXT NOT NULL, teacher TEXT NOT NULL,
-      "group" TEXT NOT NULL, demo INTEGER NOT NULL DEFAULT 0, version INTEGER NOT NULL DEFAULT 1
-    );
-    CREATE INDEX IF NOT EXISTS schedules_room_time ON schedules (room, day, start);
-    CREATE TABLE IF NOT EXISTS changes (
-      seq INTEGER PRIMARY KEY, at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      action TEXT NOT NULL, schedule_id TEXT NOT NULL, before_json TEXT, after_json TEXT
-    );
-    CREATE TABLE IF NOT EXISTS setup (id INTEGER PRIMARY KEY CHECK(id = 1));
-  `);
-  const insert = db.prepare('INSERT INTO schedules (id,room,day,start,end,code,subject,teacher,"group",demo) VALUES (?,?,?,?,?,?,?,?,?,?)');
-  const read = db.prepare('SELECT * FROM schedules WHERE id = ?');
-  const list = db.prepare('SELECT * FROM schedules WHERE room = ? ORDER BY day,start');
-  const overlap = db.prepare('SELECT id FROM schedules WHERE room = ? AND day = ? AND start < ? AND end > ? AND id <> ?');
-  const update = db.prepare('UPDATE schedules SET room=?, day=?, start=?, end=?, code=?, subject=?, teacher=?, "group"=?, demo=0, version=version+1 WHERE id=?');
-  const remove = db.prepare('DELETE FROM schedules WHERE id=?');
-  const audit = db.prepare('INSERT INTO changes (action, schedule_id, before_json, after_json) VALUES (?,?,?,?)');
-  const transaction = (work) => {
-    db.exec('BEGIN IMMEDIATE');
-    try { const result = work(); db.exec('COMMIT'); return result; }
-    catch (e) { db.exec('ROLLBACK'); throw e; }
-  };
-  transaction(() => {
-    const newDatabase = db.prepare('INSERT OR IGNORE INTO setup VALUES (1)').run().changes > 0;
-    if (newDatabase && seed) {
-      // Solo se precarga si la base es nueva y no contiene registros previos.
-      // No alterar registros ya introducidos por estudiantes o administradores.
-      if (db.prepare('SELECT COUNT(*) AS total FROM schedules').get().total === 0) {
-        const result = insertPhotoRecords(db);
-        console.log(`Horarios 2/2026 cargados automáticamente: ${result.created} bloques.`);
-      }
-    }
-  });
+  databaseUrl = process.env.DATABASE_URL, seed = process.env.ATLAS_DEMO !== '0',
+  password = process.env.ATLAS_ADMIN_PASSWORD, secret = process.env.ATLAS_SESSION_SECRET,
+  publicUrl = process.env.ATLAS_PUBLIC_URL } = {}) {
+  const auth = adminAuth({password,secret,publicUrl});
+  const store = openStorage({database,databaseUrl,seed});
+  const limitReports = rateLimit(60,60000);
 
   const server = createServer(async (req,res) => {
     res.setHeader('X-Content-Type-Options','nosniff');
@@ -101,6 +114,54 @@ export function createAtlas({ database = process.env.ATLAS_DB || resolve(root,'d
     };
     try {
       const url = new URL(req.url, 'http://localhost');
+      if (url.pathname.startsWith('/api/') && !['GET','HEAD'].includes(req.method)) auth.sameOrigin(req);
+      if (url.pathname === '/api/health' && req.method === 'GET') {
+        await store.read(db => db.all('SELECT 1'));
+        return json(200,{status:'ok'});
+      }
+      if (url.pathname === '/api/session') {
+        if (req.method === 'POST') auth.login(req,res,(await jsonBody(req))?.password);
+        else if (req.method === 'DELETE') auth.logout(res);
+        else if (req.method !== 'GET') throw failure(405,'Operación no disponible.');
+        const admin = req.method === 'POST' || (req.method === 'GET' && auth.signedIn(req));
+        return json(200,{admin,enabled:auth.enabled,today:today(),week:atlasWeek()});
+      }
+      if (url.pathname === '/api/reports' && req.method === 'POST') {
+        limitReports(req.socket.remoteAddress);
+        const body = await jsonBody(req);
+        return json(201,await store.write(db => submitReport(db,body,readSlot)));
+      }
+      if (url.pathname === '/api/admin/reports' && req.method === 'GET') {
+        auth.requireAdmin(req);
+        const status = url.searchParams.get('status') ?? 'pending';
+        const offset = Number(url.searchParams.get('offset') ?? '0');
+        if (!['pending','approved','rejected'].includes(status) || !Number.isSafeInteger(offset) || offset < 0 || offset > 100000) {
+          throw failure(400,'Filtro inválido.');
+        }
+        return json(200,await store.read(db => listReports(db,status,offset)));
+      }
+      const reportRoute = /^\/api\/(admin\/)?reports\/([0-9a-f-]{36})$/.exec(url.pathname);
+      if (reportRoute) {
+        const [,admin,id] = reportRoute;
+        if (admin && req.method === 'PATCH') {
+          auth.requireAdmin(req);
+          const body = await jsonBody(req);
+          return json(200,await store.write(db => reviewReport(db,id,body,readSlot)));
+        }
+        if (!admin && req.method === 'GET') return json(200,await store.read(db => reportStatus(db,id)));
+        throw failure(405,'Operación no disponible.');
+      }
+      if (url.pathname === '/api/search') {
+        if (req.method !== 'GET') throw failure(405, 'Operación no disponible.');
+        const query = url.searchParams.get('q')?.trim() ?? '';
+        const scope = url.searchParams.get('scope') ?? 'all';
+        if (query.length < 2 || query.length > 160 || !searchScopes.has(scope)) {
+          throw failure(400, 'Escribe entre 2 y 160 caracteres y elige un filtro válido.');
+        }
+        const week = atlasWeek(url.searchParams.get('week') ?? undefined);
+        const blocks = scope === 'rooms' ? [] : await store.read(async db => scheduleAt(await getCalendar(db),week));
+        return json(200, searchAtlas(query, scope, blocks));
+      }
       if (url.pathname.startsWith('/api/')) {
         const match = /^\/api\/schedules(?:\/([a-z0-9-]{1,40}))?$/.exec(url.pathname);
         if (!match) throw failure(404, 'Ruta no encontrada.');
@@ -108,38 +169,41 @@ export function createAtlas({ database = process.env.ATLAS_DB || resolve(root,'d
         if (req.method === 'GET' && !id) {
           const room = url.searchParams.get('room');
           if (!bookable.has(room)) throw failure(400, 'Ambiente inválido.');
-          return json(200, list.all(room));
+          const week = atlasWeek(url.searchParams.get('week') ?? undefined);
+          return json(200,await store.read(async db => scheduleAt(await getCalendar(db),week).filter(block => block.room === room)));
         }
         const create = req.method === 'POST' && !id;
         const edit = req.method === 'PUT' && id;
         const del = req.method === 'DELETE' && id;
         if (!create && !edit && !del) throw failure(405, 'Operación no disponible.');
-        if (req.headers['sec-fetch-site'] === 'cross-site') throw failure(403, 'Solicitud externa rechazada.');
-        if (req.headers.origin && (!URL.canParse(req.headers.origin) || new URL(req.headers.origin).host !== req.headers.host)) {
-          throw failure(403, 'Solicitud externa rechazada.');
-        }
+        auth.requireAdmin(req);
         const body = await jsonBody(req);
         const entry = del ? null : validate(body);
-        const result = transaction(() => {
-          const previous = id && read.get(id);
+        const result = await store.write(async db => {
+          const calendar = await getCalendar(db);
+          const previous = id && calendar.blocks.find(block => block.id === id);
           if (id && (!previous || previous.version !== body?.version)) {
             throw failure(409, 'Otra persona cambió este horario. Cierra el editor y vuelve a abrirlo.');
           }
+          if (id && calendar.changes.some(change => change.schedule_id === id)) {
+            throw failure(409,'Este bloque tiene cambios publicados. Usa un reporte para modificar su horario.');
+          }
           if (del) {
-            remove.run(id);
-            audit.run('delete',id,JSON.stringify(previous),null);
+            await db.run('DELETE FROM schedules WHERE id=?',id);
+            await db.run('INSERT INTO changes (action,schedule_id,before_json,after_json) VALUES (?,?,?,?)',
+              'delete',id,JSON.stringify(previous),null);
             return { deleted:true };
           }
           const nextId = id || randomUUID();
           const { room,day,start,end,code,subject,teacher,group } = entry;
-          if (overlap.get(room,day,end,start,nextId)) {
-            throw failure(409, 'Ya existe un horario para ese ambiente en ese intervalo.');
-          }
+          const next = {id:nextId,...entry,demo:0,version:(previous?.version ?? 0)+1};
+          calendar.blocks = calendar.blocks.filter(block => block.id !== nextId).concat(next);
+          assertAvailable(calendar,nextId,atlasWeek());
           const values = [room,day,start,end,code,subject,teacher,group];
-          if (create) insert.run(nextId,...values,0);
-          else update.run(...values,nextId);
-          const next = read.get(nextId);
-          audit.run(create?'create':'edit',nextId,previous?JSON.stringify(previous):null,JSON.stringify(next));
+          if (create) await db.run('INSERT INTO schedules (id,room,day,start,"end",code,subject,teacher,"group") VALUES (?,?,?,?,?,?,?,?,?)',nextId,...values);
+          else await db.run('UPDATE schedules SET room=?,day=?,start=?,"end"=?,code=?,subject=?,teacher=?,"group"=?,demo=0,version=version+1 WHERE id=?',...values,nextId);
+          await db.run('INSERT INTO changes (action,schedule_id,before_json,after_json) VALUES (?,?,?,?)',
+            create?'create':'edit',nextId,previous?JSON.stringify(previous):null,JSON.stringify(next));
           return next;
         });
         return json(create?201:200,result);
@@ -150,7 +214,8 @@ export function createAtlas({ database = process.env.ATLAS_DB || resolve(root,'d
       catch { throw failure(400, 'Ruta inválida.'); }
       const vendor = requested.startsWith('/vendor/');
       const base = vendor ? vendorDir : publicDir;
-      const path = resolve(base, '.'+(vendor ? requested.slice(7) : requested === '/' ? '/index.html' : requested));
+      const page = requested === '/' ? '/index.html' : requested === '/admin' ? '/admin.html' : requested;
+      const path = resolve(base, '.'+(vendor ? requested.slice(7) : page));
       if (!path.startsWith(base+sep) || !mime[extname(path)]) throw failure(404, 'Archivo no encontrado.');
       const size = statSync(path,{ throwIfNoEntry:false })?.size;
       if (!size) throw failure(404, 'Archivo no encontrado.');
@@ -164,11 +229,23 @@ export function createAtlas({ database = process.env.ATLAS_DB || resolve(root,'d
       else res.end();
     }
   });
-  server.on('close',() => db.close());
+  server.ready = store.ready;
+  server.on('close',() => { server.storageClosed = store.close(); });
   return server;
 }
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  if (process.env.NODE_ENV === 'production' && (!process.env.DATABASE_URL || !process.env.ATLAS_PUBLIC_URL)) {
+    throw new Error('En producción, configura DATABASE_URL y ATLAS_PUBLIC_URL.');
+  }
   const host = process.env.HOST || '127.0.0.1';
   const port = Number(process.env.PORT || 3000);
-  createAtlas().listen(port,host,() => console.log('Atlas Informática: http://'+host+':'+port));
+  const server = createAtlas();
+  try {
+    await server.ready;
+    server.listen(port,host,() => console.log('Atlas Informática: http://'+host+':'+port));
+  } catch (error) {
+    console.error('No se pudo inicializar la base de datos:',error.message);
+    server.close();
+    process.exitCode = 1;
+  }
 }
