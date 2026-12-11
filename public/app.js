@@ -235,13 +235,20 @@ $('scene').addEventListener('keydown',e=>{
   }
 });
 
+function setScheduleWeek(nextWeek) {
+  week=nextWeek;
+  schedules=[];
+  loadState='loading';
+  renderBody();
+  return loadSchedule();
+}
+
 $('side-body').addEventListener('click',e=>{
   const btn=e.target.closest('button');
   if(!btn) return;
   if(btn.dataset.floor) {selectFloor(btn.dataset.floor);return;}
   if(btn.dataset.week) {
-    week=shiftDate(week,Number(btn.dataset.week));schedules=[];loadState='loading';
-    renderBody();loadSchedule();
+    setScheduleWeek(shiftDate(week,Number(btn.dataset.week)));
   }
   else if(btn.dataset.day) {
     day=Number(btn.dataset.day);
@@ -391,12 +398,26 @@ function openSubject(entry) {
   $('subject-status').textContent=[entry.demo?'Ejemplo':'',entry.change?changeLabel(entry):'',note].filter(Boolean).join(' · ');
   const past=entry.date<campusDate();
   $('subject-past').hidden=!past;
+  $('subject-next-week').hidden=!past;
   $('subject-report').hidden=past;
   $('subject-edit').hidden=!admin || Boolean(entry.change);
   subjectDialog.showModal();
 }
 $('subject-report').addEventListener('click',()=>reports.open(selectedEntry,week,campusDate(),admin));
 $('subject-edit').addEventListener('click',()=>openEdit(selectedEntry));
+$('subject-next-week').addEventListener('click',async ()=>{
+  const {id}=selectedEntry;
+  const today=campusDate();
+  subjectDialog.close();
+  const loading=setScheduleWeek(shiftDate(today,8-weekday(today)));
+  const weekButton=$('side-body').querySelector('.week-next');
+  weekButton.focus({preventScroll:true});
+  await loading;
+  const host=$('side-body');
+  if(document.activeElement===host.querySelector('.week-next')) {
+    host.querySelector('[data-entry="'+CSS.escape(id)+'"]')?.focus();
+  }
+});
 
 function openEdit(entry){
   if(!admin) return;
