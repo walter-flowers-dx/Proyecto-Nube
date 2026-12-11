@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createAtlas } from './server.js';
-import { atlasWeek, plusDays } from './schedule-changes.js';
+import { atlasWeek, plusDays, today } from './schedule-changes.js';
 
 async function checkReports(t, databaseUrl) {
   const dir=mkdtempSync(join(tmpdir(),'atlas-reports-'));
@@ -89,6 +89,23 @@ async function checkReports(t, databaseUrl) {
   assert.match(rejected.decision,/publicó/);
   const reviewed=await json(await request('admin/reports?status=approved','GET',undefined,true));
   assert.deepEqual(reviewed.counts,{pending:0,approved:2,rejected:1});
+
+  const date=today();
+  const thisWeek=atlasWeek(date);
+  const day=new Date(date+'T00:00:00Z').getUTCDay() || 7;
+  const sameDay={...original,room:'P4-A3',day};
+  await json(await request('schedules','POST',sameDay,true),201);
+  const [todaySlot]=await list(sameDay.room,thisWeek);
+  assert.equal(todaySlot.date,date);
+  const sameDayReport=await json(await request('reports','POST',{
+    scheduleId:todaySlot.id,revision:todaySlot.revision,week:thisWeek,
+    room:sameDay.room,day,start:'10:00',end:'12:00',role:'teacher',kind:'once'
+  }),201);
+  await json(await decide(sameDayReport,{status:'approved'}));
+  const [changedToday]=await list(sameDay.room,thisWeek);
+  assert.equal(changedToday.date,date);
+  assert.equal(changedToday.start,'10:00');
+  assert.equal(changedToday.change,'once');
 }
 
 test('reportes privados, revisión, cruces y publicación por semana en SQLite',t=>checkReports(t));
