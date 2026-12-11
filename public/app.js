@@ -1,6 +1,7 @@
 import { categories, floors, rooms, dayNames } from './plans.js';
 import {setupSubjectPicker} from './subject-picker.js';
 import {api, esc, formatDate, setupReports, shiftDate} from './reports.js';
+import {scheduledSubject} from './scheduled-subjects.js';
 
 const $ = id => document.getElementById(id);
 const icons = {
@@ -31,6 +32,7 @@ const roomById = new Map(rooms.map(r=>[r.id,r]));
 const floorById = new Map(floors.map(f=>[f.id,f]));
 const daysShort = ['Lu','Ma','Mi','Ju','Vi','Sá','Do'];
 const editDialog=$('edit-dialog'), form=$('edit-form'), search=$('search');
+const subjectDialog=$('subject-dialog');
 const subjectPicker=setupSubjectPicker(form);
 const campusDate=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'America/La_Paz'}).format(new Date());
 const weekday=date=>new Date(date+'T00:00:00Z').getUTCDay() || 7;
@@ -38,6 +40,7 @@ const date=campusDate();
 let week=shiftDate(date,1-weekday(date)), admin=false;
 let floor=floorById.get('PB'), room=null, day=weekday(date), mode='building', flat=false, viewer, viewerFailed=false;
 let schedules=[], loadState='loading', serial=0, editRoom, editEntry, saving=false, toastTimer, lastFocus, panelOpen=false;
+let selectedEntry;
 const dot = (type) => '<span class="dot" style="--tone:'+categories[type].color+'"></span>';
 form.elements.day.innerHTML=dayNames.map((name,i)=>'<option value="'+(i+1)+'">'+name+'</option>').join('');
 
@@ -59,30 +62,52 @@ async function loadSchedule() {
   renderBody();
 }
 
+const changeLabel = entry => entry.change==='once'?'Cambio puntual':'Horario actualizado';
+const slotTime = entry => entry.start+'–'+entry.end;
+
+function scheduleGrid() {
+  const today=campusDate();
+  const tabs=dayNames.map((name,i)=>'<button class="day-tab" data-day="'+(i+1)+'" aria-label="Ir a '+name+'" type="button">'+daysShort[i]+'</button>').join('');
+  const columns=dayNames.map((name,i)=>{
+    const date=shiftDate(week,i);
+    return '<th scope="col" data-column="'+(i+1)+'"'+(date===today?' aria-current="date"':'')+'>'+
+      name+'<small>'+formatDate(date)+'</small></th>';
+  }).join('');
+  const entriesByStart=new Map();
+  for(const entry of schedules) {
+    if(!entriesByStart.has(entry.start)) entriesByStart.set(entry.start,[]);
+    entriesByStart.get(entry.start).push(entry);
+  }
+  const rows=[...entriesByStart.keys()].sort().map(start=>'<tr><th scope="row">'+esc(start)+'</th>'+
+    dayNames.map((_,i)=>'<td>'+entriesByStart.get(start).filter(entry=>entry.day===i+1).map(classBlock).join('')+'</td>').join('')+
+    '</tr>').join('');
+  return '<div class="day-tabs" role="group" aria-label="Ir a un día">'+tabs+'</div>'+
+    '<div class="schedule-grid" role="region" aria-labelledby="schedule-title" tabindex="0">'+
+    '<table aria-labelledby="schedule-title"><thead><tr><th scope="col">Hora</th>'+columns+'</tr></thead><tbody>'+rows+'</tbody></table></div>';
+}
+
+function classBlock(entry) {
+  const tone=[...(entry.code || entry.subject)].reduce((hash,char)=>(hash*31+char.codePointAt(0))%5,0);
+  const badges=[entry.demo?'Ejemplo':'',entry.change?changeLabel(entry):''].filter(Boolean);
+  const {title,subjects}=scheduledSubject(entry);
+  const code=subjects.map(({code,group})=>[code,group].filter(Boolean).join(' ')).filter(Boolean).join(' / ');
+  return '<button type="button" class="class-block tone-'+tone+'" data-entry="'+esc(entry.id)+'" aria-haspopup="dialog">'+
+    '<span class="class-time">'+esc(slotTime(entry))+'<span class="visually-hidden">, '+dayNames[entry.day-1]+'</span></span>'+
+    '<strong>'+esc(title)+'</strong>'+(code?'<small>'+esc(code)+'</small>':'')+
+    badges.map(label=>'<em>'+label+'</em>').join('')+'</button>';
+}
+
 function scheduleMarkup() {
-  const items=schedules.filter(e=>e.day===day);
-  const canReport=shiftDate(week,day-1)>=campusDate();
-  const itemsMarkup=items.map(e=>'<button type="button" class="entry" data-entry="'+esc(e.id)+'" aria-label="'+esc((canReport?'Reportar cambio de ':'Ver ')+e.subject+', '+dayNames[day-1]+' de '+e.start+' a '+e.end)+'">'+
-    '<span class="entry-time"><span>'+esc(e.start)+'</span><small>'+esc(e.end)+'</small></span>'+
-    '<span class="entry-copy"><strong>'+esc(e.subject)+'</strong>'+
-      '<span class="entry-tags">'+[e.code,e.group?'Paralelo '+e.group:''].filter(Boolean).map(value=>'<span>'+esc(value)+'</span>').join('')+(e.demo?'<em>Ejemplo</em>':'')+
-      (e.change?'<em class="published-change">'+(e.change==='once'?'Cambio puntual':'Horario actualizado')+'</em>':'')+'</span>'+
-      '<span class="entry-teacher">'+icon('people')+'<span>'+esc(e.teacher)+'</span></span>'+
-      (canReport?'<span class="entry-action">'+icon('report')+' Reportar cambio</span>':'')+'</span></button>').join('');
-  const tabs=dayNames.map((name,i)=>'<button class="day-tab" data-day="'+(i+1)+'" title="'+name+'" aria-label="'+name+'" aria-pressed="'+(day===i+1)+'" data-has="'+schedules.some(e=>e.day===i+1)+'" type="button">'+daysShort[i]+'</button>').join('');
-  const count=items.length, onlyExamples=count>0 && items.every(e=>e.demo);
-  const note=schedules.some(e=>e.demo)?'<p class="schedule-note">'+icon('info')+'<span>Horarios de ejemplo. Reemplázalos con datos confirmados.</span></p>':'';
-  let content=itemsMarkup || '<div class="schedule-empty">'+icon('calendar')+'<strong>Sin horarios para '+dayNames[day-1]+'</strong></div>';
-  if(loadState==='loading') content='<div class="empty">Cargando horarios…</div>';
-  if(loadState==='error') content='<div class="empty"><strong>No se pudieron cargar los horarios.</strong><button type="button" class="secondary" id="retry">Reintentar</button></div>';
-  return '<div class="section-head"><h3>Horario semanal</h3>'+icon('calendar')+'</div>'+
+  const note=schedules.some(e=>e.demo)?'<p class="schedule-note">'+icon('info')+'<span>Los bloques de ejemplo están marcados.</span></p>':'';
+  let content=schedules.length?scheduleGrid():'<div class="empty" role="status">Sin horarios para esta semana.</div>';
+  if(loadState==='loading') content='<div class="empty" role="status">Cargando horarios…</div>';
+  if(loadState==='error') content='<div class="empty"><strong role="alert">No se pudieron cargar los horarios.</strong><button type="button" class="secondary" id="retry">Reintentar</button></div>';
+  return '<div class="section-head"><h3 id="schedule-title">Horario semanal</h3>'+
     '<div class="week-nav" role="group" aria-label="Semana del horario">'+
     '<button type="button" class="icon-button" data-week="-7" title="Semana anterior" aria-label="Semana anterior">'+icon('back')+'</button>'+
     '<span>'+formatDate(week)+' – '+formatDate(shiftDate(week,6))+'</span>'+
-    '<button type="button" class="icon-button week-next" data-week="7" title="Semana siguiente" aria-label="Semana siguiente">'+icon('back')+'</button></div>'+
-    '<div class="day-tabs" role="group" aria-label="Día de la semana">'+tabs+'</div>'+note+
-    '<div class="schedule-day-heading"><strong>'+dayNames[day-1]+' '+formatDate(shiftDate(week,day-1))+'</strong><span>'+ (loadState==='ready'?count+' '+(onlyExamples?'ejemplo':'bloque')+(count===1?'':'s'):loadState==='loading'?'Cargando…':'Sin conexión')+'</span></div>'+
-    '<div class="entries" role="region" aria-label="'+dayNames[day-1]+'">'+content+'</div>'+
+    '<button type="button" class="icon-button week-next" data-week="7" title="Semana siguiente" aria-label="Semana siguiente">'+icon('back')+'</button></div></div>'+
+    content+note+
     (admin?'<button id="add-entry" class="primary add-button" type="button"'+(loadState==='loading'?' disabled':'')+'>'+icon('plus')+' Agregar horario base</button>':'');
 }
 function roomList(wasOpen) {
@@ -93,6 +118,8 @@ function roomList(wasOpen) {
 }
 function renderBody() {
   const host=$('side-body'), focused=host.contains(document.activeElement)?document.activeElement:null;
+  const grid=host.querySelector('.schedule-grid');
+  const scrollLeft=grid?.scrollLeft ?? 0;
   if(mode==='building') {
     host.replaceChildren();
     return;
@@ -100,6 +127,10 @@ function renderBody() {
   const open=host.querySelector('details')?.open ?? !room;
   const text=room?.bookable?scheduleMarkup():room?'<div class="empty"><strong>Ambiente sin horario de clases</strong>Consulta otros espacios de este piso en la lista.</div>':'';
   host.innerHTML=text+roomList(open);
+  const nextGrid=host.querySelector('.schedule-grid');
+  if(nextGrid) nextGrid.scrollLeft=scrollLeft;
+  if(grid && focused===grid) nextGrid?.focus({preventScroll:true});
+  if(focused?.dataset.entry) host.querySelector('[data-entry="'+CSS.escape(focused.dataset.entry)+'"]')?.focus({preventScroll:true});
   if(focused?.dataset.day) host.querySelector('[data-day="'+focused.dataset.day+'"]')?.focus({preventScroll:true});
   if(focused?.dataset.week) host.querySelector('[data-week="'+focused.dataset.week+'"]')?.focus({preventScroll:true});
 }
@@ -138,6 +169,7 @@ $('floor-buttons').innerHTML=[...floors].reverse().map(f=>'<button class="floor-
 function renderMap() {
   document.querySelector('.shell').dataset.view=mode;
   document.querySelector('.shell').dataset.panel=String(panelOpen);
+  document.querySelector('.shell').dataset.schedule=String(Boolean(room?.bookable));
   $('page-title').textContent=mode==='building'?'Edificio de Informática':floor.name;
   $('inspector').hidden=mode==='building'||!panelOpen;
   $('rooms-button').hidden=mode==='building';
@@ -211,11 +243,14 @@ $('side-body').addEventListener('click',e=>{
     week=shiftDate(week,Number(btn.dataset.week));schedules=[];loadState='loading';
     renderBody();loadSchedule();
   }
-  else if(btn.dataset.day) {day=Number(btn.dataset.day);renderBody();}
+  else if(btn.dataset.day) {
+    day=Number(btn.dataset.day);
+    $('side-body').querySelector('[data-column="'+day+'"]').scrollIntoView({block:'nearest',inline:'start'});
+  }
   else if(btn.dataset.room) {
     pick(roomById.get(btn.dataset.room),false);
     $('side-body').querySelector('[data-room="'+btn.dataset.room+'"]')?.focus({preventScroll:true});
-  } else if(btn.dataset.entry) reports.open(schedules.find(x=>x.id===btn.dataset.entry),week,campusDate(),admin);
+  } else if(btn.dataset.entry) openSubject(schedules.find(x=>x.id===btn.dataset.entry));
   else if(btn.id==='add-entry' && admin) openEdit(null);
   else if(btn.id==='retry') loadSchedule();
 });
@@ -261,7 +296,8 @@ function searchResults() {
       });
       const scheduleResults=hits.schedules.map(block=>{
         const teacherFirst=searchScope==='teachers';
-        const subject=[block.code,block.subject].filter(Boolean).join(' · ');
+        const scheduled=scheduledSubject(block);
+        const subject=[scheduled.subjects.map(({code})=>code).filter(Boolean).join(' / '),scheduled.title].filter(Boolean).join(' · ');
         const title=teacherFirst?block.teacher:subject;
         const time=dayNames[block.day-1]+' '+formatDate(block.date)+', '+block.start+'–'+block.end;
         const detail=[teacherFirst?subject:block.teacher,time,block.room,
@@ -331,8 +367,40 @@ document.addEventListener('keydown',e=>{
 });
 document.addEventListener('pointerdown',()=>{document.documentElement.dataset.keyboard='false';},{capture:true});
 
+function openSubject(entry) {
+  selectedEntry=entry;
+  const {title,subjects,note}=scheduledSubject(entry);
+  $('subject-title').textContent=title;
+  $('subject-time').textContent=dayNames[entry.day-1]+' '+formatDate(entry.date)+' · '+slotTime(entry);
+  const fields=[
+    ['Aula',entry.room+' · '+room.name],
+    ['Docente',entry.teacher || 'Sin registrar']
+  ];
+  if(subjects.length===1) {
+    fields.push(['Sigla',subjects[0].code || 'Sin registrar'],['Paralelo',subjects[0].group || 'Sin registrar']);
+  }
+  const shared=$('subject-shared');
+  const distinctNames=new Set(subjects.map(({name})=>name)).size>1;
+  shared.hidden=subjects.length<2;
+  $('subject-shared-title').textContent=distinctNames?'Asignaturas del bloque':'Siglas y paralelos';
+  shared.querySelector('ul').innerHTML=subjects.map(({code,group,name})=>
+    '<li>'+(distinctNames?'<strong>'+esc(name)+'</strong>':'')+
+    '<span>'+esc([code,group?'Paralelo '+group:''].filter(Boolean).join(' · '))+'</span></li>'
+  ).join('');
+  $('subject-data').innerHTML=fields.map(([label,value])=>'<div><dt>'+label+'</dt><dd>'+esc(value)+'</dd></div>').join('');
+  $('subject-status').textContent=[entry.demo?'Ejemplo':'',entry.change?changeLabel(entry):'',note].filter(Boolean).join(' · ');
+  const past=entry.date<campusDate();
+  $('subject-past').hidden=!past;
+  $('subject-report').hidden=past;
+  $('subject-edit').hidden=!admin || Boolean(entry.change);
+  subjectDialog.showModal();
+}
+$('subject-report').addEventListener('click',()=>reports.open(selectedEntry,week,campusDate(),admin));
+$('subject-edit').addEventListener('click',()=>openEdit(selectedEntry));
+
 function openEdit(entry){
   if(!admin) return;
+  if(subjectDialog.open) subjectDialog.close();
   editRoom=room;editEntry=entry;lastFocus=document.activeElement;
   form.reset();
   $('form-error').hidden=true;$('delete-entry').hidden=!entry;

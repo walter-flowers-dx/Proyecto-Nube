@@ -58,6 +58,24 @@
       </aside>
     </div>
   </main>
+  <dialog id="subject-dialog" aria-labelledby="subject-title">
+    <header class="dialog-head">
+      <h2 id="subject-title"></h2>
+      <button class="icon-button" type="button" data-close="subject-dialog" aria-label="Cerrar detalle de la materia" data-icon="close"></button>
+    </header>
+    <p id="subject-time" class="subject-time"></p>
+    <p id="subject-status" class="subject-status"></p>
+    <dl id="subject-data" class="subject-data"></dl>
+    <section id="subject-shared" class="subject-shared" aria-labelledby="subject-shared-title" hidden>
+      <h3 id="subject-shared-title"></h3>
+      <ul></ul>
+    </section>
+    <p id="subject-past" class="dialog-note" hidden>Para reportar este bloque, abre una semana con una clase pendiente.</p>
+    <div class="dialog-actions subject-actions">
+      <button id="subject-edit" class="secondary" type="button" hidden>Editar horario base</button>
+      <button id="subject-report" class="primary" type="button" hidden aria-haspopup="dialog"><span data-icon="report"></span> Reportar cambio</button>
+    </div>
+  </dialog>
   <dialog id="report-dialog" aria-labelledby="report-title">
     <header class="dialog-head">
       <h2 id="report-title">Reportar cambio</h2>

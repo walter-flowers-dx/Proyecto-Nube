@@ -1,4 +1,5 @@
 import { dayNames, rooms } from './plans.js';
+import {scheduledSubject} from './scheduled-subjects.js';
 
 const $ = id => document.getElementById(id);
 const dateFormat = new Intl.DateTimeFormat('es-BO',{day:'numeric',month:'short',timeZone:'UTC'});
@@ -85,7 +86,7 @@ export function setupReports({onSession,onEdit}) {
       block=slot;
       week=monday;
       form.reset();
-      $('report-current').textContent=slot.subject+' · '+describe(slot)+' · '+formatDate(slot.date);
+      $('report-current').textContent=scheduledSubject(slot).title+' · '+describe(slot)+' · '+formatDate(slot.date);
       $('report-slot').innerHTML=slotFields(block,monday);
       form.hidden=slot.date<date;
       $('report-past').hidden=!form.hidden;

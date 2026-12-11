@@ -4,6 +4,7 @@ import { resolve, dirname, extname, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomUUID } from 'node:crypto';
 import { dayNames, floors, rooms } from './public/plans.js';
+import { scheduledSubject } from './public/scheduled-subjects.js';
 import { openStorage } from './storage.js';
 import { adminAuth, rateLimit } from './admin-auth.js';
 import { assertAvailable, atlasWeek, failure, getCalendar, listReports, reportStatus, reviewReport,
@@ -46,7 +47,8 @@ function searchAtlas(query, scope, blocks) {
   if (scope !== 'rooms') {
     for (const block of blocks) {
       if (!roomSearch.has(block.room) || !matchesTime(block)) continue;
-      const subject = `${block.subject} ${block.code} ${block.code.replace(/-/g, '')}`;
+      const {title,subjects} = scheduledSubject(block);
+      const subject = title+' '+subjects.map(({code})=>code+' '+code.replace(/-/g,'')).join(' ');
       const slot = `${dayNames[block.day - 1]} ${roomSearch.get(block.room)}`;
       const text = scope === 'teachers' ? block.teacher : scope === 'subjects' ? subject :
         scope === 'times' ? slot : `${block.teacher} ${subject} ${slot} ${block.group}`;

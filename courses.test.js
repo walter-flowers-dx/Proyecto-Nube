@@ -1,6 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {mentions,searchSubjects} from './public/courses.js';
+import {scheduledSubject} from './public/scheduled-subjects.js';
+import {loadPhotoRecords} from './scripts/horarios-data.js';
 
 test('catálogo por mención: materias comunes, variantes, siglas y nombres',()=>{
  assert.equal(mentions.length,7);
@@ -32,4 +34,20 @@ test('formación común separada de las siete menciones',()=>{
  assert.equal(searchSubjects('common','INF117').length,0);
  assert.equal(searchSubjects('common','INF116').length,0);
  assert.equal(searchSubjects('common','programacion').length,6);
+});
+
+test('el pensum 2026 resuelve las siglas de la base de horarios existente',()=>{
+ const records=loadPhotoRecords();
+ const find=(code,subject)=>records.find(entry=>entry.code===code && (subject===undefined || entry.subject===subject));
+ assert.equal(scheduledSubject(find('INF-266')).title,'Taller de Proyecto');
+ assert.equal(scheduledSubject(find('INF-384')).title,'Taller de Graduación I');
+ assert.equal(scheduledSubject(find('INF-314')).title,'Inglés técnico');
+ assert.match(scheduledSubject(find('INF-244','Introducción a la robótica')).note,/dos nombres según la mención/);
+ assert.equal(scheduledSubject(find('INF-116','Auxiliar: INF-116 G,H')).subjects[0].group,'G,H');
+ assert.deepEqual(scheduledSubject(find('INF-244','Materia compartida: INF-244 C/INF-252 C/COM-322 C')),{
+  title:'Base de datos II',
+  subjects:['INF-244','INF-252','COM-322'].map(code=>({code,group:'C',name:'Base de datos II'}))
+ });
+ assert.equal(scheduledSubject({...find('INF-314'),subject:'Actividad personalizada'}).title,'Actividad personalizada');
+ assert.ok(records.every(record=>scheduledSubject(record).subjects.every(item=>item.name && item.name!==item.code)));
 });
